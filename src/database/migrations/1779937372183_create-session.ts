@@ -5,17 +5,11 @@ export async function up(db: Kysely<any>): Promise<void> {
 	await db.schema
 		.createTable('sessions')
 		.addColumn('uid', 'integer', (col) => col.autoIncrement().primaryKey())
-		.addColumn('session_id', 'text', (col) => col.notNull())
+		.addColumn('session_id', 'text', (col) => col.notNull().unique())
 		.addColumn('created_at', 'datetime', (col) => col.notNull().defaultTo('$now'))
 		.addColumn('last_accessed', 'datetime', (col) => col.notNull())
 		.addColumn('session_key', 'text', (col) => col)
 		.addColumn('user_uid', 'integer', (col) => col.notNull())
-		.execute()
-
-	await db.schema
-		.createIndex('sessions_session_id_idx')
-		.on('sessions')
-		.column('session_id')
 		.execute()
 
 	await db.schema

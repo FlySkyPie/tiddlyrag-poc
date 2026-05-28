@@ -5,8 +5,8 @@ export async function up(db: Kysely<any>): Promise<void> {
 	await db.schema
 		.createTable('recipes')
 		.addColumn('uid', 'integer', (col) => col.autoIncrement().primaryKey())
-		.addColumn('recipe_id', 'text', (col) => col.notNull())
-		.addColumn('recipe_name', 'text', (col) => col.notNull())
+		.addColumn('recipe_id', 'text', (col) => col.notNull().unique())
+		.addColumn('recipe_name', 'text', (col) => col.notNull().unique())
 		.addColumn('description', 'text', (col) => col.notNull())
 		.addColumn('owner_uid', 'integer', (col) => col)
 		.addColumn('plugin_names', 'text', (col) => col.notNull())
@@ -14,19 +14,6 @@ export async function up(db: Kysely<any>): Promise<void> {
 		.addColumn('skip_core', 'boolean', (col) => col.notNull().defaultTo(false))
 		.addColumn('preload_store', 'boolean', (col) => col.notNull().defaultTo(false))
 		.addColumn('custom_wiki', 'text', (col) => col)
-		.execute()
-
-	await db.schema
-		.createIndex('recipes_recipe_id_idx')
-		.on('recipes')
-		.column('recipe_id')
-		.execute()
-
-	await db.schema
-		.createIndex('recipes_recipe_name_idx')
-		.on('recipes')
-		.column('recipe_name')
-		.unique()
 		.execute()
 }
 
