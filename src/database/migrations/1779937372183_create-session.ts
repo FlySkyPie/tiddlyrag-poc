@@ -4,7 +4,7 @@ import type { Kysely } from 'kysely'
 export async function up(db: Kysely<any>): Promise<void> {
 	await db.schema
 		.createTable('sessions')
-		.addColumn('pk', 'integer', (col) => col.autoIncrement().notNull())
+		.addColumn('pk', 'serial', (col) => col.primaryKey())
 		.addColumn('session_id', 'text', (col) => col.notNull())
 		.addColumn('created_at', 'datetime', (col) => col.notNull().defaultTo('$now'))
 		.addColumn('last_accessed', 'datetime', (col) => col.notNull())

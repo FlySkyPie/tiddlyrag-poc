@@ -4,7 +4,7 @@ import type { Kysely } from 'kysely'
 export async function up(db: Kysely<any>): Promise<void> {
 	await db.schema
 		.createTable('roles')
-		.addColumn('pk', 'integer', (col) => col.autoIncrement().notNull())
+		.addColumn('pk', 'serial', (col) => col.primaryKey())
 		.addColumn('role_id', 'text', (col) => col.notNull())
 		.addColumn('role_name', 'text', (col) => col.notNull())
 		.addColumn('description', 'text', (col) => col)
