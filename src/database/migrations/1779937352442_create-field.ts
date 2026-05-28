@@ -4,21 +4,15 @@ import type { Kysely } from 'kysely'
 export async function up(db: Kysely<any>): Promise<void> {
 	await db.schema
 		.createTable('fields')
-		.addColumn('revision_id', 'text', (col) => col.notNull())
+		.addColumn('tiddler_uid', 'integer', (col) => col.notNull())
 		.addColumn('field_name', 'text', (col) => col.notNull())
 		.addColumn('field_value', 'text', (col) => col.notNull())
 		.execute()
 
 	await db.schema
-		.createIndex('fields_revision_id_idx')
+		.createIndex('fields_tiddler_uid_field_name_idx')
 		.on('fields')
-		.column('revision_id')
-		.execute()
-
-	await db.schema
-		.createIndex('fields_revision_id_field_name_idx')
-		.on('fields')
-		.columns(['revision_id', 'field_name'])
+		.columns(['tiddler_uid', 'field_name'])
 		.unique()
 		.execute()
 }
