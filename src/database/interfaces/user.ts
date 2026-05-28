@@ -1,6 +1,7 @@
-import { Selectable, Insertable, Updateable } from 'kysely';
+import { Selectable, Insertable, Updateable, Generated } from 'kysely';
 
 export interface UserTable {
+  pk: Generated<number>;
   user_id: string;
   username: string;
   email: string;

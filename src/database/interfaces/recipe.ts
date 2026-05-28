@@ -1,6 +1,7 @@
-import { Selectable, Insertable, Updateable } from 'kysely';
+import { Selectable, Insertable, Updateable, Generated } from 'kysely';
 
 export interface RecipeTable {
+  pk: Generated<number>;
   recipe_id: string;
   recipe_name: string;
   description: string;

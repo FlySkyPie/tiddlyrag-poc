@@ -1,6 +1,7 @@
-import { Selectable, Insertable, Updateable } from 'kysely';
+import { Selectable, Insertable, Updateable, Generated } from 'kysely';
 
 export interface BagTable {
+  pk: Generated<number>;
   bag_id: string;
   bag_name: string;
   description: string;

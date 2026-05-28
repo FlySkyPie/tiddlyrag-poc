@@ -1,6 +1,7 @@
-import { Selectable, Insertable, Updateable } from 'kysely';
+import { Selectable, Insertable, Updateable, Generated } from 'kysely';
 
 export interface RoleTable {
+  pk: Generated<number>;
   role_id: string;
   role_name: string;
   description: string | null;

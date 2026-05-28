@@ -1,6 +1,7 @@
-import { Selectable, Insertable, Updateable } from 'kysely';
+import { Selectable, Insertable, Updateable, Generated } from 'kysely';
 
 export interface TiddlerTable {
+  pk: Generated<number>;
   revision_id: string;
   bag_id: string;
   title: string;

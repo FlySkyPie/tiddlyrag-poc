@@ -11,15 +11,15 @@ import { TiddlerTable } from './tiddler';
 import { FieldTable } from './field';
 
 export interface Database {
-  settings: SettingTable;
-  users: UserTable;
-  roles: RoleTable;
-  sessions: SessionTable;
-  recipes: RecipeTable;
+  setting: SettingTable;
+  user: UserTable;
+  role: RoleTable;
+  session: SessionTable;
+  recipe: RecipeTable;
   recipe_acl: RecipeAclTable;
-  recipe_bags: RecipeBagTable;
-  bags: BagTable;
+  recipe_bag: RecipeBagTable;
+  bag: BagTable;
   bag_acl: BagAclTable;
-  tiddlers: TiddlerTable;
-  fields: FieldTable;
+  tiddler: TiddlerTable;
+  field: FieldTable;
 }
