@@ -4,9 +4,9 @@ import type { Kysely } from 'kysely'
 export async function up(db: Kysely<any>): Promise<void> {
 	await db.schema
 		.createTable('tiddlers')
-		.addColumn('pk', 'serial', (col) => col.primaryKey())
+		.addColumn('uid', 'integer', (col) => col.autoIncrement().primaryKey())
 		.addColumn('revision_id', 'text', (col) => col.notNull())
-		.addColumn('bag_id', 'text', (col) => col.notNull())
+		.addColumn('bag_uid', 'integer', (col) => col.notNull())
 		.addColumn('title', 'text', (col) => col.notNull())
 		.addColumn('is_deleted', 'integer', (col) => col.notNull().defaultTo(0))
 		.addColumn('attachment_hash', 'text', (col) => col)
@@ -19,15 +19,15 @@ export async function up(db: Kysely<any>): Promise<void> {
 		.execute()
 
 	await db.schema
-		.createIndex('tiddlers_bag_id_idx')
+		.createIndex('tiddlers_bag_uid_idx')
 		.on('tiddlers')
-		.column('bag_id')
+		.column('bag_uid')
 		.execute()
 
 	await db.schema
-		.createIndex('tiddlers_bag_id_title_idx')
+		.createIndex('tiddlers_bag_uid_title_idx')
 		.on('tiddlers')
-		.columns(['bag_id', 'title'])
+		.columns(['bag_uid', 'title'])
 		.unique()
 		.execute()
 }

@@ -4,11 +4,11 @@ import type { Kysely } from 'kysely'
 export async function up(db: Kysely<any>): Promise<void> {
 	await db.schema
 		.createTable('bags')
-		.addColumn('pk', 'serial', (col) => col.primaryKey())
+		.addColumn('uid', 'integer', (col) => col.autoIncrement().primaryKey())
 		.addColumn('bag_id', 'text', (col) => col.notNull())
 		.addColumn('bag_name', 'text', (col) => col.notNull())
 		.addColumn('description', 'text', (col) => col.notNull())
-		.addColumn('owner_id', 'text', (col) => col)
+		.addColumn('owner_uid', 'text', (col) => col)
 		.execute()
 
 	await db.schema
