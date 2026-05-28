@@ -1,4 +1,10 @@
-import { Selectable, Insertable, Updateable, Generated, ColumnType } from 'kysely';
+import {
+  Selectable,
+  Insertable,
+  Updateable,
+  Generated,
+  ColumnType,
+} from 'kysely';
 
 export interface UserTable {
   uid: Generated<number>;

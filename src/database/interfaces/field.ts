@@ -2,7 +2,7 @@ import { Selectable, Insertable, Updateable } from 'kysely';
 
 export interface FieldTable {
   tiddler_uid: number;
-  
+
   field_name: string;
   field_value: string;
 
