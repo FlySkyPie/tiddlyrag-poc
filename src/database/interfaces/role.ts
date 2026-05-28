@@ -1,9 +1,9 @@
 import { Selectable, Insertable, Updateable } from 'kysely';
 
 export interface RoleTable {
-  /**
-   * @todo implement it
-   */
+  role_id: string;
+  role_name: string;
+  description: string | null;
 }
 
 export type Role = Selectable<RoleTable>;

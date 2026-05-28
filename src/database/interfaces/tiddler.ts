@@ -1,9 +1,11 @@
 import { Selectable, Insertable, Updateable } from 'kysely';
 
 export interface TiddlerTable {
-  /**
-   * @todo implement it
-   */
+  revision_id: string;
+  bag_id: string;
+  title: string;
+  is_deleted: boolean;
+  attachment_hash: string | null;
 }
 
 export type Tiddler = Selectable<TiddlerTable>;

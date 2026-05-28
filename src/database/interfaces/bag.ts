@@ -1,9 +1,10 @@
 import { Selectable, Insertable, Updateable } from 'kysely';
 
 export interface BagTable {
-  /**
-   * @todo implement it
-   */
+  bag_id: string;
+  bag_name: string;
+  description: string;
+  owner_id: string | null;
 }
 
 export type Bag = Selectable<BagTable>;

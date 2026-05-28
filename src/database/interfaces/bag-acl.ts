@@ -1,9 +1,12 @@
 import { Selectable, Insertable, Updateable } from 'kysely';
 
+export type Permission = 'READ' | 'WRITE' | 'ADMIN';
+
 export interface BagAclTable {
-  /**
-   * @todo implement it
-   */
+  acl_id: number;
+  bag_id: string;
+  role_id: string;
+  permission: Permission;
 }
 
 export type BagAcl = Selectable<BagAclTable>;

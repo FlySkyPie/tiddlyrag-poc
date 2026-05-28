@@ -1,9 +1,8 @@
 import { Selectable, Insertable, Updateable } from 'kysely';
 
 export interface SettingTable {
-  /**
-   * @todo implement it
-   */
+  key: string;
+  value: string;
 }
 
 export type Setting = Selectable<SettingTable>;

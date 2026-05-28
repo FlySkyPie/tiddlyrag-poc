@@ -1,9 +1,9 @@
 import { Selectable, Insertable, Updateable } from 'kysely';
 
 export interface FieldTable {
-  /**
-   * @todo implement it
-   */
+  revision_id: string;
+  field_name: string;
+  field_value: string;
 }
 
 export type Field = Selectable<FieldTable>;

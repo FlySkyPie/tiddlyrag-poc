@@ -1,9 +1,12 @@
 import { Selectable, Insertable, Updateable } from 'kysely';
 
+export type Permission = 'READ' | 'WRITE' | 'ADMIN';
+
 export interface RecipeAclTable {
-  /**
-   * @todo implement it
-   */
+  acl_id: number;
+  role_id: string;
+  permission: Permission;
+  recipe_id: string;
 }
 
 export type RecipeAcl = Selectable<RecipeAclTable>;
