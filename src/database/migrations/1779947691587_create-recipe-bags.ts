@@ -12,12 +12,6 @@ export async function up(db: Kysely<any>): Promise<void> {
 		.execute()
 
 	await db.schema
-		.createIndex('recipe_bags_recipe_uid_idx')
-		.on('recipe_bags')
-		.column('recipe_uid')
-		.execute()
-
-	await db.schema
 		.createIndex('recipe_bags_recipe_uid_bag_uid_idx')
 		.on('recipe_bags')
 		.columns(['recipe_uid', 'bag_uid'])

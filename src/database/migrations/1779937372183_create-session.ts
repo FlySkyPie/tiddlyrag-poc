@@ -11,12 +11,6 @@ export async function up(db: Kysely<any>): Promise<void> {
 		.addColumn('session_key', 'text', (col) => col)
 		.addColumn('user_uid', 'integer', (col) => col.notNull())
 		.execute()
-
-	await db.schema
-		.createIndex('sessions_user_uid_idx')
-		.on('sessions')
-		.column('user_uid')
-		.execute()
 }
 
 // `any` is required here since migrations should be frozen in time. alternatively, keep a "snapshot" db interface.
