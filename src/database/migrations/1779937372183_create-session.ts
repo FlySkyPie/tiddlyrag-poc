@@ -1,4 +1,4 @@
-import type { Kysely } from 'kysely'
+import { sql, type Kysely } from 'kysely'
 
 // `any` is required here since migrations should be frozen in time. alternatively, keep a "snapshot" db interface.
 export async function up(db: Kysely<any>): Promise<void> {
@@ -6,8 +6,8 @@ export async function up(db: Kysely<any>): Promise<void> {
 		.createTable('sessions')
 		.addColumn('uid', 'integer', (col) => col.autoIncrement().primaryKey())
 		.addColumn('session_id', 'text', (col) => col.notNull().unique())
-		.addColumn('created_at', 'datetime', (col) => col.notNull().defaultTo('$now'))
-		.addColumn('last_accessed', 'datetime', (col) => col.notNull())
+		.addColumn('created_at', 'timestamp', (col) => col.notNull().defaultTo(sql`now()`))
+		.addColumn('last_accessed', 'timestamp', (col) => col.notNull())
 		.addColumn('session_key', 'text', (col) => col)
 		.addColumn('user_uid', 'integer', (col) => col.notNull())
 		.execute()
