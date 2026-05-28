@@ -8,7 +8,7 @@ export async function up(db: Kysely<any>): Promise<void> {
 		.addColumn('bag_id', 'text', (col) => col.notNull())
 		.addColumn('bag_name', 'text', (col) => col.notNull())
 		.addColumn('description', 'text', (col) => col.notNull())
-		.addColumn('owner_uid', 'text', (col) => col)
+		.addColumn('owner_uid', 'integer', (col) => col)
 		.execute()
 
 	await db.schema

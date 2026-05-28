@@ -8,7 +8,7 @@ export interface BagTable {
    */
   bag_id: string;
 
-  owner_uid: string | null;
+  owner_uid: number | null;
 
   bag_name: string;
   description: string;
