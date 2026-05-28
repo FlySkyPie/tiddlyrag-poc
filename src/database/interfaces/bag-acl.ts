@@ -3,7 +3,7 @@ import { Selectable, Insertable, Updateable } from 'kysely';
 export type Permission = 'READ' | 'WRITE' | 'ADMIN';
 
 export interface BagAclTable {
-  acl_id: number;
+  uid: number;
 
   bag_uid: number;
   role_uid: number;
@@ -15,6 +15,7 @@ export interface BagAclTable {
    */
   // bag_id: string;
   // role_id: string;
+  // acl_id: number;
 }
 
 export type BagAcl = Selectable<BagAclTable>;

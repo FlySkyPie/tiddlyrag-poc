@@ -3,7 +3,7 @@ import { Selectable, Insertable, Updateable } from 'kysely';
 export type Permission = 'READ' | 'WRITE' | 'ADMIN';
 
 export interface RecipeAclTable {
-  acl_id: number;
+  uid: number;
 
   role_uid: number;
   recipe_uid: number;
@@ -14,6 +14,7 @@ export interface RecipeAclTable {
    */
   // recipe_id: string;
   // role_id: string;
+  // acl_id: number;
 }
 
 export type RecipeAcl = Selectable<RecipeAclTable>;
