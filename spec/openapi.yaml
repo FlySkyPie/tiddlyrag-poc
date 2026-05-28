@@ -1,0 +1,870 @@
+openapi: 3.0.3
+info:
+  title: TiddlyWiki Multiple Wiki Server (MWS) API
+  description: REST API specification for TiddlyWiki Multiple Wiki Server (MWS) codebase.
+  version: 0.1.0
+tags:
+  - name: Administration
+    description: Core configuration, settings, ACL updates, and administrative setup operations.
+  - name: Authentication
+    description: User session initiation, execution, and termination workflows.
+  - name: User
+    description: Identity, state monitoring, and permission status evaluations.
+  - name: Bags
+    description: Isolated container CRUD operations and standalone tiddler management.
+  - name: Recipes
+    description: Compound rulesets, hierarchical cascading operations, state evaluations, and batch tasks.
+paths:
+  /admin/{key}:
+    post:
+      tags:
+        - Administration
+      summary: Perform administration command operations
+      operationId: adminCommand
+      parameters:
+        - name: key
+          in: path
+          required: true
+          description: Administration key/action identifier (e.g., recipe_create_or_update, recipe_acl_update, bag_acl_update, settings_update)
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/RecipeCreateOrUpdateInput'
+                - $ref: '#/components/schemas/RecipeAclUpdateInput'
+                - $ref: '#/components/schemas/BagAclUpdateInput'
+                - $ref: '#/components/schemas/SettingsUpdateInput'
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+        '403':
+          description: Forbidden / Invalid key or permissions
+        '404':
+          description: Not Found
+
+  /user/status:
+    get:
+      tags:
+        - User
+      summary: Get the current authenticated user's profile and permission status
+      operationId: getUserStatus
+      responses:
+        '200':
+          description: Success response containing user details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserStatusResponse'
+    head:
+      tags:
+        - User
+      summary: Get user status headers only
+      operationId: headUserStatus
+      responses:
+        '200':
+          description: Headers for user status
+
+  /recipes/{recipe_name}/tiddlers:
+    post:
+      tags:
+        - Recipes
+      summary: Create or update a tiddler in a recipe via multi-part form upload
+      operationId: postFormMultipartRecipeTiddler
+      parameters:
+        - name: recipe_name
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                text:
+                  type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TiddlerSaveResult'
+        '404':
+          description: Recipe or writable bag not found
+
+  /bags/{bag_name}/tiddlers:
+    post:
+      tags:
+        - Bags
+      summary: Create or update a tiddler in a bag via multi-part form upload
+      operationId: postFormMultipartBagTiddler
+      parameters:
+        - name: bag_name
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                text:
+                  type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TiddlerSaveResult'
+
+  /bags/{bag_name}/tiddlers/{title}:
+    get:
+      tags:
+        - Bags
+      summary: Load a tiddler from a bag
+      operationId: getBagTiddler
+      parameters:
+        - name: bag_name
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: title
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Tiddler content returned
+          content:
+            application/json:
+              schema:
+                type: object
+    head:
+      tags:
+        - Bags
+      summary: Check if a tiddler exists in a bag
+      operationId: headBagTiddler
+      parameters:
+        - name: bag_name
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: title
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Tiddler exists
+    put:
+      tags:
+        - Bags
+      summary: Save a tiddler into a specific bag
+      operationId: putBagTiddler
+      parameters:
+        - name: bag_name
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: title
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+          text/x-mws-tiddler:
+            schema:
+              type: string
+      responses:
+        '200':
+          description: Successfully saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TiddlerSaveResult'
+    delete:
+      tags:
+        - Bags
+      summary: Delete a tiddler from a bag
+      operationId: deleteBagTiddler
+      parameters:
+        - name: bag_name
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: title
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successfully deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TiddlerDeleteResult'
+
+  /recipes/{recipe_name}/tiddlers/{title}:
+    get:
+      tags:
+        - Recipes
+      summary: Load a tiddler matching a specific title through the recipe's bag cascading rules
+      operationId: getRecipeTiddler
+      parameters:
+        - name: recipe_name
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: title
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Tiddler data fetched
+    head:
+      tags:
+        - Recipes
+      summary: Check existence of a tiddler within a recipe's cascade
+      operationId: headRecipeTiddler
+      parameters:
+        - name: recipe_name
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: title
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Tiddler exists
+    put:
+      tags:
+        - Recipes
+      summary: Save a tiddler into a recipe (writes to the recipe's designated top writable bag)
+      operationId: putRecipeTiddler
+      parameters:
+        - name: recipe_name
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: title
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Saved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecipeTiddlerSaveResult'
+    delete:
+      tags:
+        - Recipes
+      summary: Delete a tiddler within the recipe context
+      operationId: deleteRecipeTiddler
+      parameters:
+        - name: recipe_name
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: title
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Deleted successfully
+
+  /recipes/{recipe_name}/rpc/{key}:
+    put:
+      tags:
+        - Recipes
+      summary: Execute bulk RPC operations like list saving or loading inside a recipe context
+      operationId: rpcRecipeAction
+      parameters:
+        - name: recipe_name
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: key
+          in: path
+          required: true
+          description: RPC target function key ($key)
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/RpcLoadRecipeTiddlerListInput'
+                - $ref: '#/components/schemas/RpcSaveRecipeTiddlerListInput'
+      responses:
+        '200':
+          description: Operation complete
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+
+  /recipes/{recipe_name}/status:
+    get:
+      tags:
+        - Recipes
+      summary: Retrieve the current sync and metadata status for a specific recipe
+      operationId: getRecipeStatus
+      parameters:
+        - name: recipe_name
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Status returned
+    head:
+      tags:
+        - Recipes
+      summary: Headers only for the recipe status
+      operationId: headRecipeStatus
+      parameters:
+        - name: recipe_name
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+
+  /recipes/{recipe_name}/events:
+    get:
+      tags:
+        - Recipes
+      summary: Open a Server-Sent Events (SSE) stream or polling point for receiving recipe tiddler events
+      operationId: getRecipeEvents
+      parameters:
+        - name: recipe_name
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Continuous event stream
+          content:
+            text/event-stream:
+              schema:
+                type: string
+    head:
+      tags:
+        - Recipes
+      summary: Check recipe events endpoint headers
+      operationId: headRecipeEvents
+      parameters:
+        - name: recipe_name
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+
+  /recipes/{recipe_name}/bags:
+    get:
+      tags:
+        - Recipes
+      summary: List all bags linked to a specific recipe
+      operationId: getRecipeBags
+      parameters:
+        - name: recipe_name
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of bags returned
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RecipeBagInfo'
+    head:
+      tags:
+        - Recipes
+      summary: Verify headers for recipe bags endpoint
+      operationId: headRecipeBags
+      parameters:
+        - name: recipe_name
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+
+  /recipes/{recipe_name}/bags/{bag_name}/state:
+    get:
+      tags:
+        - Recipes
+      summary: Fetch revision tracking state details for a specific bag inside a recipe
+      operationId: getRecipeBagState
+      parameters:
+        - name: recipe_name
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: bag_name
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: last_known_revision_id
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: include_deleted
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [yes, no]
+      responses:
+        '200':
+          description: Bag state retrieved successfully
+          headers:
+            etag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BagStateResponse'
+    head:
+      tags:
+        - Recipes
+      summary: Headers for bag revision states
+      operationId: headRecipeBagState
+      parameters:
+        - name: recipe_name
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: bag_name
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+
+  /recipes/{recipe_name}/all-bags-state:
+    get:
+      tags:
+        - Recipes
+      summary: Fetch revision states aggregated for all bags inside the specified recipe
+      operationId: getAllBagStates
+      parameters:
+        - name: recipe_name
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: last_known_revision_id
+          in: query
+          required: false
+          schema:
+            type: array
+            items:
+              type: string
+        - name: include_deleted
+          in: query
+          required: false
+          schema:
+            type: array
+            items:
+              type: string
+              enum: [yes, no]
+        - name: gzip_stream
+          in: query
+          required: false
+          schema:
+            type: array
+            items:
+              type: string
+              enum: [yes, no]
+      responses:
+        '200':
+          description: Aggregate array of states
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AggregateBagStateItem'
+    head:
+      tags:
+        - Recipes
+      summary: Headers for all-bags state mapping
+      operationId: headAllBagStates
+      parameters:
+        - name: recipe_name
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+
+  /login/1:
+    post:
+      tags:
+        - Authentication
+      summary: Initiation endpoint for the authentication workflow (Step 1)
+      operationId: authLoginStep1
+      responses:
+        '200':
+          description: Initial login phase successful
+          content:
+            application/json:
+              schema:
+                type: object
+
+  /login/2:
+    post:
+      tags:
+        - Authentication
+      summary: Completion endpoint for the authentication workflow (Step 2)
+      operationId: authLoginStep2
+      responses:
+        '200':
+          description: Session generated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+
+  /logout:
+    post:
+      tags:
+        - Authentication
+      summary: Log out the current user session
+      operationId: authLogout
+      responses:
+        '200':
+          description: Logged out successfully
+          content:
+            application/json:
+              schema:
+                type: object
+
+components:
+  schemas:
+    RecipeBagReference:
+      type: object
+      required:
+        - bag_name
+        - with_acl
+      properties:
+        bag_name:
+          type: string
+        with_acl:
+          type: boolean
+
+    RecipeCreateOrUpdateInput:
+      type: object
+      required:
+        - recipe_name
+        - description
+        - bag_names
+        - plugin_names
+        - skip_required_plugins
+        - skip_core
+        - preload_store
+        - custom_wiki
+      properties:
+        recipe_name:
+          type: string
+        description:
+          type: string
+        bag_names:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecipeBagReference'
+        plugin_names:
+          type: array
+          items:
+            type: string
+        owner_id:
+          type: string
+        skip_required_plugins:
+          type: boolean
+        skip_core:
+          type: boolean
+        preload_store:
+          type: boolean
+        custom_wiki:
+          type: string
+
+    AclRuleInput:
+      type: object
+      required:
+        - role_id
+        - permission
+      properties:
+        role_id:
+          type: string
+        permission:
+          type: string
+          enum: [READ, WRITE, ADMIN]
+
+    RecipeAclUpdateInput:
+      type: object
+      required:
+        - recipe_name
+        - acl
+      properties:
+        recipe_name:
+          type: string
+        acl:
+          type: array
+          items:
+            $ref: '#/components/schemas/AclRuleInput'
+
+    BagAclUpdateInput:
+      type: object
+      required:
+        - bag_name
+        - acl
+      properties:
+        bag_name:
+          type: string
+        acl:
+          type: array
+          items:
+            $ref: '#/components/schemas/AclRuleInput'
+
+    SettingsUpdateInput:
+      type: object
+      required:
+        - key
+        - value
+      properties:
+        key:
+          type: string
+        value:
+          type: string
+
+    UserRoleInfo:
+      type: object
+      required:
+        - role_id
+        - role_name
+      properties:
+        role_id:
+          type: string
+        role_name:
+          type: string
+
+    UserStatusResponse:
+      type: object
+      required:
+        - isAdmin
+        - user_id
+        - username
+        - isLoggedIn
+        - roles
+        - serverTime
+      properties:
+        isAdmin:
+          type: boolean
+        user_id:
+          type: string
+        username:
+          type: string
+        isLoggedIn:
+          type: boolean
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserRoleInfo'
+        serverTime:
+          type: number
+        avatarUrl:
+          type: string
+
+    TiddlerSaveResult:
+      type: object
+      required:
+        - revision_id
+      properties:
+        revision_id:
+          type: string
+
+    TiddlerDeleteResult:
+      type: object
+      required:
+        - revision_id
+      properties:
+        revision_id:
+          type: string
+
+    RecipeTiddlerSaveResult:
+      type: object
+      required:
+        - bag_name
+        - revision_id
+      properties:
+        bag_name:
+          type: string
+        revision_id:
+          type: string
+
+    RpcLoadRecipeTiddlerListInput:
+      type: object
+      required:
+        - titles
+      properties:
+        titles:
+          type: array
+          items:
+            type: string
+
+    RpcSaveRecipeTiddlerListInput:
+      type: object
+      required:
+        - tiddlers
+      properties:
+        tiddlers:
+          type: array
+          items:
+            type: object
+            additionalProperties:
+              type: string
+
+    RecipeBagInfo:
+      type: object
+      required:
+        - bag_id
+        - bag_name
+        - position
+      properties:
+        bag_id:
+          type: string
+        bag_name:
+          type: string
+        position:
+          type: number
+
+    TiddlerStateItem:
+      type: object
+      required:
+        - title
+        - revision_id
+        - is_deleted
+      properties:
+        title:
+          type: string
+        revision_id:
+          type: string
+        is_deleted:
+          type: boolean
+
+    BagStateResponse:
+      type: object
+      required:
+        - bag_id
+        - bag_name
+        - tiddlers
+      properties:
+        bag_id:
+          type: string
+        bag_name:
+          type: string
+        tiddlers:
+          type: array
+          items:
+            $ref: '#/components/schemas/TiddlerStateItem'
+
+    AggregateBagStateItem:
+      type: object
+      required:
+        - bag_id
+        - bag_name
+        - position
+        - tiddlers
+      properties:
+        bag_id:
+          type: string
+        bag_name:
+          type: string
+        position:
+          type: number
+        tiddlers:
+          type: array
+          items:
+            $ref: '#/components/schemas/TiddlerStateItem'
