@@ -7,8 +7,8 @@ export async function up(db: Kysely<any>): Promise<void> {
 		.addColumn('recipe_uid', 'integer', (col) => col.notNull())
 		.addColumn('bag_uid', 'integer', (col) => col.notNull())
 		.addColumn('position', 'integer', (col) => col.notNull())
-		.addColumn('with_acl', 'integer', (col) => col.notNull().defaultTo(0))
-		.addColumn('load_modules', 'integer', (col) => col.notNull().defaultTo(0))
+		.addColumn('with_acl', 'boolean', (col) => col.notNull().defaultTo(false))
+		.addColumn('load_modules', 'boolean', (col) => col.notNull().defaultTo(false))
 		.execute()
 
 	await db.schema

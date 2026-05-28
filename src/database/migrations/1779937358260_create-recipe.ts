@@ -10,9 +10,9 @@ export async function up(db: Kysely<any>): Promise<void> {
 		.addColumn('description', 'text', (col) => col.notNull())
 		.addColumn('owner_uid', 'integer', (col) => col)
 		.addColumn('plugin_names', 'text', (col) => col.notNull())
-		.addColumn('skip_required_plugins', 'integer', (col) => col.notNull().defaultTo(0))
-		.addColumn('skip_core', 'integer', (col) => col.notNull().defaultTo(0))
-		.addColumn('preload_store', 'integer', (col) => col.notNull().defaultTo(0))
+		.addColumn('skip_required_plugins', 'boolean', (col) => col.notNull().defaultTo(false))
+		.addColumn('skip_core', 'boolean', (col) => col.notNull().defaultTo(false))
+		.addColumn('preload_store', 'boolean', (col) => col.notNull().defaultTo(false))
 		.addColumn('custom_wiki', 'text', (col) => col)
 		.execute()
 
