@@ -2,14 +2,35 @@ import type { Kysely } from 'kysely'
 
 // `any` is required here since migrations should be frozen in time. alternatively, keep a "snapshot" db interface.
 export async function up(db: Kysely<any>): Promise<void> {
-	// up migration code goes here...
-	// note: up migrations are mandatory. you must implement this function.
-	// For more info, see: https://kysely.dev/docs/migrations
+	await db.schema
+		.createTable('recipes')
+		.addColumn('pk', 'integer', (col) => col.autoIncrement().notNull())
+		.addColumn('recipe_id', 'text', (col) => col.notNull())
+		.addColumn('recipe_name', 'text', (col) => col.notNull())
+		.addColumn('description', 'text', (col) => col.notNull())
+		.addColumn('owner_id', 'text', (col) => col)
+		.addColumn('plugin_names', 'text', (col) => col.notNull())
+		.addColumn('skip_required_plugins', 'integer', (col) => col.notNull().defaultTo(0))
+		.addColumn('skip_core', 'integer', (col) => col.notNull().defaultTo(0))
+		.addColumn('preload_store', 'integer', (col) => col.notNull().defaultTo(0))
+		.addColumn('custom_wiki', 'text', (col) => col)
+		.execute()
+
+	await db.schema
+		.createIndex('recipes_recipe_id_idx')
+		.on('recipes')
+		.column('recipe_id')
+		.execute()
+
+	await db.schema
+		.createIndex('recipes_recipe_name_idx')
+		.on('recipes')
+		.column('recipe_name')
+		.unique()
+		.execute()
 }
 
 // `any` is required here since migrations should be frozen in time. alternatively, keep a "snapshot" db interface.
 export async function down(db: Kysely<any>): Promise<void> {
-	// down migration code goes here...
-	// note: down migrations are optional. you can safely delete this function.
-	// For more info, see: https://kysely.dev/docs/migrations
+	await db.schema.dropTable('recipes').execute()
 }
