@@ -1,8 +1,13 @@
 import { Selectable, Insertable, Updateable, Generated } from 'kysely';
 
 export interface RoleTable {
-  pk: Generated<number>;
+  uid: Generated<number>;
+
+  /**
+   * MWS's original design, this would treat as "business id".
+   */
   role_id: string;
+
   role_name: string;
   description: string | null;
 }

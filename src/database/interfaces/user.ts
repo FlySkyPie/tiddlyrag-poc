@@ -1,13 +1,18 @@
-import { Selectable, Insertable, Updateable, Generated } from 'kysely';
+import { Selectable, Insertable, Updateable, Generated, ColumnType } from 'kysely';
 
 export interface UserTable {
-  pk: Generated<number>;
+  uid: Generated<number>;
+
+  /**
+   * MWS's original design, this would treat as "business id".
+   */
   user_id: string;
+
   username: string;
   email: string;
   password: string;
-  created_at: Date;
-  last_login: Date | null;
+  created_at: ColumnType<Date, string | undefined, never>;
+  last_login: ColumnType<Date, string | undefined, string>;
 }
 
 export type User = Selectable<UserTable>;

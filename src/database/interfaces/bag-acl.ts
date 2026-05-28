@@ -4,9 +4,17 @@ export type Permission = 'READ' | 'WRITE' | 'ADMIN';
 
 export interface BagAclTable {
   acl_id: number;
-  bag_id: string;
-  role_id: string;
+
+  bag_uid: number;
+  role_uid: number;
+
   permission: Permission;
+
+  /**
+   * MWS's original design, remember "correct" this in API level.
+   */
+  // bag_id: string;
+  // role_id: string;
 }
 
 export type BagAcl = Selectable<BagAclTable>;
