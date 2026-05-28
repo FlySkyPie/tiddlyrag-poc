@@ -6,16 +6,9 @@ export async function up(db: Kysely<any>): Promise<void> {
 		.createTable('bags')
 		.addColumn('uid', 'integer', (col) => col.autoIncrement().primaryKey())
 		.addColumn('bag_id', 'text', (col) => col.notNull().unique())
-		.addColumn('bag_name', 'text', (col) => col.notNull())
+		.addColumn('bag_name', 'text', (col) => col.notNull().unique())
 		.addColumn('description', 'text', (col) => col.notNull())
 		.addColumn('owner_uid', 'integer', (col) => col)
-		.execute()
-
-	await db.schema
-		.createIndex('bags_bag_name_idx')
-		.on('bags')
-		.column('bag_name')
-		.unique()
 		.execute()
 }
 
