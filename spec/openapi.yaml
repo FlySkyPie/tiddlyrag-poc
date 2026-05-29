@@ -15,43 +15,398 @@ tags:
   - name: Recipes
     description: Compound rulesets, hierarchical cascading operations, state evaluations, and batch tasks.
 paths:
-  /admin/{key}:
+  # RecipeManager APIs (6 endpoints)
+  /admin/recipe_create_or_update:
     post:
       tags:
         - Administration
-      summary: Perform administration command operations
-      operationId: adminCommand
-      parameters:
-        - name: key
-          in: path
-          required: true
-          description: Administration key/action identifier (e.g., recipe_create_or_update, recipe_acl_update, bag_acl_update, settings_update)
-          schema:
-            type: string
+        - Recipes
+      summary: Create or update a recipe
+      operationId: createOrUpdateRecipe
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              oneOf:
-                - $ref: '#/components/schemas/RecipeCreateOrUpdateInput'
-                - $ref: '#/components/schemas/RecipeAclUpdateInput'
-                - $ref: '#/components/schemas/BagAclUpdateInput'
-                - $ref: '#/components/schemas/SettingsUpdateInput'
+              $ref: '#/components/schemas/RecipeCreateOrUpdateInput'
       responses:
         '200':
-          description: Successful operation
+          description: Recipe created or updated successfully
           content:
             application/json:
               schema:
                 type: object
-                properties:
-                  success:
-                    type: boolean
         '403':
-          description: Forbidden / Invalid key or permissions
+          description: Forbidden / Invalid permissions
         '404':
           description: Not Found
+
+  /admin/recipe_delete:
+    post:
+      tags:
+        - Administration
+        - Recipes
+      summary: Delete a recipe
+      operationId: deleteRecipe
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecipeDeleteInput'
+      responses:
+        '200':
+          description: Recipe deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          description: Forbidden / Invalid permissions
+        '404':
+          description: Recipe not found
+
+  /admin/recipe_acl_update:
+    post:
+      tags:
+        - Administration
+        - Recipes
+      summary: Update recipe ACL
+      operationId: updateRecipeAcl
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecipeAclUpdateInput'
+      responses:
+        '200':
+          description: Recipe ACL updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          description: Forbidden / Invalid permissions
+        '404':
+          description: Recipe not found
+
+  /admin/bag_create_or_update:
+    post:
+      tags:
+        - Administration
+        - Bags
+      summary: Create or update a bag
+      operationId: createOrUpdateBag
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BagCreateOrUpdateInput'
+      responses:
+        '200':
+          description: Bag created or updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          description: Forbidden / Invalid permissions
+        '404':
+          description: Not Found
+
+  /admin/bag_delete:
+    post:
+      tags:
+        - Administration
+        - Bags
+      summary: Delete a bag
+      operationId: deleteBag
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BagDeleteInput'
+      responses:
+        '200':
+          description: Bag deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          description: Forbidden / Invalid permissions
+        '404':
+          description: Bag not found
+
+  /admin/bag_acl_update:
+    post:
+      tags:
+        - Administration
+        - Bags
+      summary: Update bag ACL
+      operationId: updateBagAcl
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BagAclUpdateInput'
+      responses:
+        '200':
+          description: Bag ACL updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          description: Forbidden / Invalid permissions
+        '404':
+          description: Bag not found
+
+  # SettingsManager APIs (2 endpoints)
+  /admin/settings_read:
+    post:
+      tags:
+        - Administration
+      summary: Read system settings
+      operationId: readSettings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SettingsReadInput'
+      responses:
+        '200':
+          description: Settings retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          description: Forbidden / Invalid permissions
+
+  /admin/settings_update:
+    post:
+      tags:
+        - Administration
+      summary: Update system settings
+      operationId: updateSettings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SettingsUpdateInput'
+      responses:
+        '200':
+          description: Settings updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          description: Forbidden / Invalid permissions
+
+  # UserManager APIs (8 endpoints)
+  /admin/user_edit_data:
+    post:
+      tags:
+        - Administration
+        - User
+      summary: Edit user data
+      operationId: editUserData
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserEditDataInput'
+      responses:
+        '200':
+          description: User data retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          description: Forbidden / Invalid permissions
+        '404':
+          description: User not found
+
+  /admin/user_create:
+    post:
+      tags:
+        - Administration
+        - User
+      summary: Create a new user
+      operationId: createUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreateInput'
+      responses:
+        '200':
+          description: User created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          description: Forbidden / Invalid permissions
+
+  /admin/user_delete:
+    post:
+      tags:
+        - Administration
+        - User
+      summary: Delete a user
+      operationId: deleteUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserDeleteInput'
+      responses:
+        '200':
+          description: User deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          description: Forbidden / Invalid permissions
+        '404':
+          description: User not found
+
+  /admin/user_list:
+    post:
+      tags:
+        - Administration
+        - User
+      summary: List all users
+      operationId: listUsers
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserListInput'
+      responses:
+        '200':
+          description: User list retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+        '403':
+          description: Forbidden / Invalid permissions
+
+  /admin/user_update:
+    post:
+      tags:
+        - Administration
+        - User
+      summary: Update user information
+      operationId: updateUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUpdateInput'
+      responses:
+        '200':
+          description: User updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          description: Forbidden / Invalid permissions
+        '404':
+          description: User not found
+
+  /admin/user_update_password:
+    post:
+      tags:
+        - Administration
+        - User
+      summary: Update user password
+      operationId: updateUserPassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUpdatePasswordInput'
+      responses:
+        '200':
+          description: Password updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          description: Forbidden / Invalid permissions
+        '404':
+          description: User not found
+
+  /admin/role_create:
+    post:
+      tags:
+        - Administration
+        - User
+      summary: Create a new role
+      operationId: createRole
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleCreateInput'
+      responses:
+        '200':
+          description: Role created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          description: Forbidden / Invalid permissions
+
+  /admin/role_update:
+    post:
+      tags:
+        - Administration
+        - User
+      summary: Update a role
+      operationId: updateRole
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleUpdateInput'
+      responses:
+        '200':
+          description: Role updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          description: Forbidden / Invalid permissions
+        '404':
+          description: Role not found
 
   /user/status:
     get:
@@ -113,6 +468,12 @@ paths:
       tags:
         - Bags
       summary: Create or update a tiddler in a bag via multi-part form upload
+      description: |
+        Upload a tiddler to a bag using multipart/form-data.
+        - The uploaded file's filename becomes the tiddler's title
+        - The file's Content-Type becomes the tiddler's type
+        - The file content becomes the tiddler's text (decoded based on type)
+        - Custom fields can be added using the tiddler-field- prefix (e.g., tiddler-field-tags)
       operationId: postFormMultipartBagTiddler
       parameters:
         - name: bag_name
@@ -120,6 +481,7 @@ paths:
           required: true
           schema:
             type: string
+          description: The name of the bag
       requestBody:
         required: true
         content:
@@ -133,6 +495,20 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TiddlerSaveResult'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    description: Error message (e.g., "Missing file to upload")
+        '403':
+          description: Forbidden - No write access to the bag
+        '404':
+          description: Bag not found
 
   /bags/{bag_name}/tiddlers/{title}:
     get:
@@ -718,6 +1094,154 @@ components:
         value:
           type: string
 
+    SettingsReadInput:
+      type: object
+      description: Input for reading system settings (empty object)
+      properties: {}
+
+    RecipeDeleteInput:
+      type: object
+      required:
+        - recipe_name
+      properties:
+        recipe_name:
+          type: string
+          description: The name of the recipe to delete
+
+    BagCreateOrUpdateInput:
+      type: object
+      required:
+        - bag_name
+        - description
+        - owner_id
+      properties:
+        bag_name:
+          type: string
+        description:
+          type: string
+        owner_id:
+          type: string
+          description: Owner user ID
+        read_acl:
+          type: array
+          items:
+            $ref: '#/components/schemas/AclRuleInput'
+        write_acl:
+          type: array
+          items:
+            $ref: '#/components/schemas/AclRuleInput'
+
+    BagDeleteInput:
+      type: object
+      required:
+        - bag_name
+      properties:
+        bag_name:
+          type: string
+          description: The name of the bag to delete
+
+    UserEditDataInput:
+      type: object
+      required:
+        - user_id
+      properties:
+        user_id:
+          type: string
+          description: The ID of the user to edit
+
+    UserCreateInput:
+      type: object
+      required:
+        - username
+        - email
+        - role_ids
+      properties:
+        username:
+          type: string
+        email:
+          type: string
+        role_ids:
+          type: array
+          items:
+            type: string
+            description: Role ID
+
+    UserDeleteInput:
+      type: object
+      required:
+        - user_id
+      properties:
+        user_id:
+          type: string
+          description: The ID of the user to delete
+
+    UserListInput:
+      type: object
+      description: Input for listing users (empty object)
+      properties: {}
+
+    UserUpdateInput:
+      type: object
+      required:
+        - user_id
+        - username
+        - email
+        - role_ids
+      properties:
+        user_id:
+          type: string
+        username:
+          type: string
+        email:
+          type: string
+        role_ids:
+          type: array
+          items:
+            type: string
+            description: Role ID
+
+    UserUpdatePasswordInput:
+      type: object
+      required:
+        - user_id
+      properties:
+        user_id:
+          type: string
+        registrationRequest:
+          type: string
+          description: Optional registration request
+        registrationRecord:
+          type: string
+          description: Optional registration record
+        session_id:
+          type: string
+          description: Optional session ID
+        signature:
+          type: string
+          description: Optional signature
+
+    RoleCreateInput:
+      type: object
+      required:
+        - role_name
+      properties:
+        role_name:
+          type: string
+        description:
+          type: string
+
+    RoleUpdateInput:
+      type: object
+      required:
+        - role_id
+      properties:
+        role_id:
+          type: string
+        role_name:
+          type: string
+        description:
+          type: string
+
     UserRoleInfo:
       type: object
       required:
@@ -780,17 +1304,22 @@ components:
 
     TiddlerMultipartForm:
       type: object
-      description: Multipart form for uploading a tiddler
+      description: |
+        Multipart form for uploading a tiddler via file upload.
+        - The uploaded file's filename becomes the tiddler's title
+        - The file's Content-Type becomes the tiddler's type
+        - The file content becomes the tiddler's text (decoded based on type)
+        - Custom fields can be added using the tiddler-field- prefix
       required:
-        - title
-        - text
+        - file-to-upload
       properties:
-        title:
+        file-to-upload:
           type: string
-          description: The title of the tiddler
-        text:
+          format: binary
+          description: The file to upload (required). Filename becomes title, Content-Type becomes type.
+        tiddler-field-{name}:
           type: string
-          description: The text/content of the tiddler
+          description: Custom tiddler fields. Prefix with 'tiddler-field-' (e.g., tiddler-field-tags, tiddler-field-created)
 
     TiddlerSaveResult:
       type: object
