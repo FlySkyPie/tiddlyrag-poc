@@ -15,7 +15,8 @@ export class BagCreateOrUpdateInputDto {
   owner_id?: string;
 
   @ApiProperty({
-    description: 'If true, only creates a new bag; if false, updates existing bag',
+    description:
+      'If true, only creates a new bag; if false, updates existing bag',
   })
   create_only!: boolean;
 }
