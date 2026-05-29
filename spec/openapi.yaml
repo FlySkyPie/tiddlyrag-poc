@@ -1014,13 +1014,9 @@ components:
       type: object
       required:
         - recipe_name
-        - description
         - bag_names
         - plugin_names
-        - skip_required_plugins
-        - skip_core
-        - preload_store
-        - custom_wiki
+        - create_only
       properties:
         recipe_name:
           type: string
@@ -1044,6 +1040,8 @@ components:
           type: boolean
         custom_wiki:
           type: string
+        create_only:
+          type: boolean
 
     AclRuleInput:
       type: object
@@ -1112,8 +1110,7 @@ components:
       type: object
       required:
         - bag_name
-        - description
-        - owner_id
+        - create_only
       properties:
         bag_name:
           type: string
@@ -1121,15 +1118,8 @@ components:
           type: string
         owner_id:
           type: string
-          description: Owner user ID
-        read_acl:
-          type: array
-          items:
-            $ref: '#/components/schemas/AclRuleInput'
-        write_acl:
-          type: array
-          items:
-            $ref: '#/components/schemas/AclRuleInput'
+        create_only:
+          type: boolean
 
     BagDeleteInput:
       type: object
