@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 
-import { BagRepository, TiddlerWithFields } from './bag.repository';
+import { BagRepository } from './bag.repository';
 import { TiddlerFieldsDto } from './dto';
 import { TiddlerSaveResultDto } from './dto/tiddler-save-result.dto';
 import { TiddlerDeleteResultDto } from './dto/tiddler-delete-result.dto';
@@ -27,7 +27,22 @@ export class BagService {
       );
     }
 
-    return this.convertToTiddlerFieldsDto(result);
+    const { tiddler, fields } = result;
+    const fieldObj = Object.fromEntries(
+      fields.map(({ field_name, field_value }) => [field_name, field_value]),
+    );
+    const dto = {
+      title: tiddler.title,
+      ...fieldObj,
+    };
+
+    if (typeof fieldObj.tags === 'string') {
+      Object.assign(dto, {
+        tags: fieldObj.tags.split(' '),
+      });
+    }
+
+    return dto;
   }
 
   /**
@@ -76,43 +91,5 @@ export class BagService {
   ): Promise<TiddlerDeleteResultDto> {
     const revisionId = await this.bagRepository.deleteTiddler(bagName, title);
     return { revision_id: revisionId };
-  }
-
-  /**
-   * Convert TiddlerWithFields to TiddlerFieldsDto
-   */
-  private convertToTiddlerFieldsDto(
-    result: TiddlerWithFields,
-  ): TiddlerFieldsDto {
-    const { tiddler, fields } = result;
-
-    const dto = new TiddlerFieldsDto();
-    dto.title = tiddler.title;
-
-    // Map fields to DTO
-    if (fields.text !== undefined) {
-      dto.text = fields.text;
-    }
-    if (fields.type !== undefined) {
-      dto.type = fields.type;
-    }
-    if (fields.created !== undefined) {
-      dto.created = fields.created;
-    }
-    if (fields.modified !== undefined) {
-      dto.modified = fields.modified;
-    }
-    if (fields.tags !== undefined) {
-      dto.tags = fields.tags.split(' ');
-    }
-
-    // Add any other custom fields
-    for (const [key, value] of Object.entries(fields)) {
-      if (!['text', 'type', 'created', 'modified', 'tags'].includes(key)) {
-        (dto as Record<string, unknown>)[key] = value;
-      }
-    }
-
-    return dto;
   }
 }

@@ -8,11 +8,11 @@ import {
   NewTiddler,
   TiddlerUpdate,
 } from '../database/interfaces/tiddler';
-import { NewField } from '../database/interfaces/field';
+import { Field, NewField } from '../database/interfaces/field';
 
 export interface TiddlerWithFields {
   tiddler: Tiddler;
-  fields: Record<string, string>;
+  fields: Field[];
 }
 
 @Injectable()
@@ -55,11 +55,7 @@ export class BagRepository {
           .where('tiddler_uid', '=', tiddler.uid)
           .execute();
 
-        const fieldMap: Record<string, string> = {};
-        for (const field of fields) {
-          fieldMap[field.field_name] = field.field_value;
-        }
-        return { tiddler, fields: fieldMap };
+        return { tiddler, fields };
       });
   }
 
