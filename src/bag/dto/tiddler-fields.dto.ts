@@ -10,7 +10,7 @@ export class TiddlerFieldsDto {
   @ApiProperty({ description: 'The title of the tiddler' })
   title!: string;
 
-  @ApiProperty({ description: 'The text/content of the tiddler' })
+  @ApiPropertyOptional({ description: 'The text/content of the tiddler' })
   text?: string;
 
   @ApiPropertyOptional({ description: 'The MIME type of the tiddler' })
@@ -24,4 +24,6 @@ export class TiddlerFieldsDto {
 
   @ApiPropertyOptional({ description: 'Tags associated with the tiddler' })
   tags?: string[];
+
+  // Additional fields are allowed - handled by index signature above
 }

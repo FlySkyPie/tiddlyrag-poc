@@ -5,13 +5,16 @@ import { ApiProperty } from '@nestjs/swagger';
  * Corresponds to TiddlerMultipartForm schema in OpenAPI spec
  */
 export class TiddlerMultipartFormDto {
-  @ApiProperty({
-    description: 'The title of the tiddler',
-  })
-  title!: string;
+  // Custom tiddler fields can be added using the tiddler-field- prefix
+  // (e.g., tiddler-field-tags, tiddler-field-created)
+  // These are handled dynamically and not explicitly defined
+  [key: string]: any;
 
   @ApiProperty({
-    description: 'The text/content of the tiddler',
+    description:
+      'The file to upload (required). Filename becomes title, Content-Type becomes type.',
+    type: 'string',
+    format: 'binary',
   })
-  text!: string;
+  'file-to-upload': Express.Multer.File;
 }
