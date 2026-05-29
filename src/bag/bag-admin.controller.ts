@@ -19,7 +19,9 @@ export class BagAdminController {
 
   @Post('bag_delete')
   @HttpCode(200)
-  async deleteBag(@Body() body: BagDeleteInputDto): Promise<{ success: boolean }> {
+  async deleteBag(
+    @Body() body: BagDeleteInputDto,
+  ): Promise<{ success: boolean }> {
     throw new Error('Not implement yet');
   }
 
