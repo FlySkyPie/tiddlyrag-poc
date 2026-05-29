@@ -1,9 +1,8 @@
+import { randomUUID } from 'node:crypto';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { KyselyService } from '@anchan828/nest-kysely';
-import { randomUUID } from 'crypto';
 
 import type { Database } from '../database/interfaces/database';
-import { Bag } from '../database/interfaces/bag';
 import {
   Tiddler,
   NewTiddler,
@@ -27,32 +26,69 @@ export class BagRepository {
     bagName: string,
     title: string,
   ): Promise<TiddlerWithFields | null> {
-    const bag = await this.findBagByName(bagName);
-    if (!bag) {
-      return null;
-    }
+    return this.kysely.db
+      .transaction()
+      .execute<TiddlerWithFields | null>(async (trx) => {
+        const bag = await trx
+          .selectFrom('bag')
+          .selectAll()
+          .where('bag_name', '=', bagName)
+          .executeTakeFirst();
+        if (!bag) {
+          return null;
+        }
 
-    const tiddler = await this.findTiddlerByBagAndTitle(bag.uid, title);
-    if (!tiddler) {
-      return null;
-    }
+        const tiddler = await trx
+          .selectFrom('tiddler')
+          .selectAll()
+          .where('bag_uid', '=', bag.uid)
+          .where('title', '=', title)
+          .where('is_deleted', '=', false)
+          .executeTakeFirst();
+        if (!tiddler) {
+          return null;
+        }
 
-    const fields = await this.getFieldsByTiddlerUid(tiddler.uid);
+        const fields = await trx
+          .selectFrom('field')
+          .selectAll()
+          .where('tiddler_uid', '=', tiddler.uid)
+          .execute();
 
-    return { tiddler, fields };
+        const fieldMap: Record<string, string> = {};
+        for (const field of fields) {
+          fieldMap[field.field_name] = field.field_value;
+        }
+        return { tiddler, fields: fieldMap };
+      });
   }
 
   /**
    * Check if a tiddler exists in a bag
    */
-  public async tiddlerExists(bagName: string, title: string): Promise<boolean> {
-    const bag = await this.findBagByName(bagName);
-    if (!bag) {
-      return false;
-    }
+  public async isTiddlerExists(
+    bagName: string,
+    title: string,
+  ): Promise<boolean> {
+    return this.kysely.db.transaction().execute(async (trx) => {
+      const bag = await trx
+        .selectFrom('bag')
+        .selectAll()
+        .where('bag_name', '=', bagName)
+        .executeTakeFirst();
+      if (!bag) {
+        return false;
+      }
+      const tiddler = await trx
+        .selectFrom('tiddler')
+        .selectAll()
+        .where('bag_uid', '=', bag.uid)
+        .where('title', '=', title)
+        .where('is_deleted', '=', false)
+        .executeTakeFirst();
 
-    const tiddler = await this.findTiddlerByBagAndTitle(bag.uid, title);
-    return tiddler !== null;
+      return tiddler !== null;
+    });
   }
 
   /**
@@ -64,61 +100,75 @@ export class BagRepository {
     title: string,
     fields: Record<string, unknown>,
   ): Promise<string> {
-    const bag = await this.getBagByName(bagName);
+    return this.kysely.db.transaction().execute(async (trx) => {
+      const bag = await trx
+        .selectFrom('bag')
+        .selectAll()
+        .where('bag_name', '=', bagName)
+        .executeTakeFirst();
+      if (!bag) {
+        throw new NotFoundException(`Bag "${bagName}" not found`);
+      }
 
-    // Generate new revision ID
-    const revisionId = randomUUID();
+      // Generate new revision ID
+      const revisionId = randomUUID();
 
-    // Check if tiddler already exists
-    const existingTiddler = await this.findTiddlerByBagAndTitle(bag.uid, title);
+      const existingTiddler = await trx
+        .selectFrom('tiddler')
+        .selectAll()
+        .where('bag_uid', '=', bag.uid)
+        .where('title', '=', title)
+        .where('is_deleted', '=', false)
+        .executeTakeFirst();
 
-    if (existingTiddler) {
-      // Mark existing tiddler as deleted
-      await this.kysely.db
-        .updateTable('tiddler')
-        .set({ is_deleted: true } as TiddlerUpdate)
-        .where('uid', '=', existingTiddler.uid)
-        .execute();
-    }
+      if (existingTiddler) {
+        // Mark existing tiddler as deleted
+        await trx
+          .updateTable('tiddler')
+          .set({ is_deleted: true } as TiddlerUpdate)
+          .where('uid', '=', existingTiddler.uid)
+          .execute();
+      }
 
-    // Create new tiddler
-    const newTiddler: NewTiddler = {
-      revision_id: revisionId,
-      bag_uid: bag.uid,
-      title: title,
-      is_deleted: false,
-      attachment_hash: (fields['attachment_hash'] as string) || null,
-    };
-
-    await this.kysely.db.insertInto('tiddler').values(newTiddler).execute();
-
-    // Get the newly created tiddler's UID
-    const createdTiddler = await this.kysely.db
-      .selectFrom('tiddler')
-      .selectAll()
-      .where('revision_id', '=', revisionId)
-      .executeTakeFirst();
-
-    if (!createdTiddler) {
-      throw new Error('Failed to create tiddler');
-    }
-
-    // Insert fields
-    const fieldEntries = Object.entries(fields).filter(
-      ([key]) => key !== 'attachment_hash',
-    );
-
-    for (const [fieldName, fieldValue] of fieldEntries) {
-      const newField: NewField = {
-        tiddler_uid: createdTiddler.uid,
-        field_name: fieldName,
-        field_value: String(fieldValue),
+      // Create new tiddler
+      const newTiddler: NewTiddler = {
+        revision_id: revisionId,
+        bag_uid: bag.uid,
+        title: title,
+        is_deleted: false,
+        attachment_hash: (fields['attachment_hash'] as string) || null,
       };
 
-      await this.kysely.db.insertInto('field').values(newField).execute();
-    }
+      await trx.insertInto('tiddler').values(newTiddler).execute();
 
-    return revisionId;
+      // Get the newly created tiddler's UID
+      const createdTiddler = await trx
+        .selectFrom('tiddler')
+        .selectAll()
+        .where('revision_id', '=', revisionId)
+        .executeTakeFirst();
+
+      if (!createdTiddler) {
+        throw new Error('Failed to create tiddler');
+      }
+
+      // Insert fields
+      const fieldEntries = Object.entries(fields).filter(
+        ([key]) => key !== 'attachment_hash',
+      );
+
+      for (const [fieldName, fieldValue] of fieldEntries) {
+        const newField: NewField = {
+          tiddler_uid: createdTiddler.uid,
+          field_name: fieldName,
+          field_value: String(fieldValue),
+        };
+
+        await trx.insertInto('field').values(newField).execute();
+      }
+
+      return revisionId;
+    });
   }
 
   /**
@@ -126,92 +176,38 @@ export class BagRepository {
    * Returns the new revision_id after deletion
    */
   public async deleteTiddler(bagName: string, title: string): Promise<string> {
-    const bag = await this.getBagByName(bagName);
-    const tiddler = await this.getTiddlerByBagAndTitle(bag.uid, title);
+    return this.kysely.db.transaction().execute(async (trx) => {
+      const bag = await trx
+        .selectFrom('bag')
+        .selectAll()
+        .where('bag_name', '=', bagName)
+        .executeTakeFirst();
+      if (!bag) {
+        throw new NotFoundException(`Bag "${bagName}" not found`);
+      }
 
-    // Generate new revision ID
-    const revisionId = randomUUID();
+      const tiddler = await trx
+        .selectFrom('tiddler')
+        .selectAll()
+        .where('bag_uid', '=', bag.uid)
+        .where('title', '=', title)
+        .where('is_deleted', '=', false)
+        .executeTakeFirst();
+      if (!tiddler) {
+        throw new NotFoundException(`Tiddler "${title}" not found in bag`);
+      }
 
-    // Mark tiddler as deleted
-    await this.kysely.db
-      .updateTable('tiddler')
-      .set({ is_deleted: true, revision_id: revisionId } as TiddlerUpdate)
-      .where('uid', '=', tiddler.uid)
-      .execute();
+      // Generate new revision ID
+      const revisionId = randomUUID();
 
-    return revisionId;
-  }
+      // Mark tiddler as deleted
+      await trx
+        .updateTable('tiddler')
+        .set({ is_deleted: true, revision_id: revisionId } as TiddlerUpdate)
+        .where('uid', '=', tiddler.uid)
+        .execute();
 
-  /**
-   * Find a bag by name
-   */
-  private async findBagByName(bagName: string): Promise<Bag | null> {
-    const result = await this.kysely.db
-      .selectFrom('bag')
-      .selectAll()
-      .where('bag_name', '=', bagName)
-      .executeTakeFirst();
-    return result ?? null;
-  }
-
-  /**
-   * Get a bag by name or throw NotFoundException
-   */
-  private async getBagByName(bagName: string): Promise<Bag> {
-    const bag = await this.findBagByName(bagName);
-    if (!bag) {
-      throw new NotFoundException(`Bag "${bagName}" not found`);
-    }
-    return bag;
-  }
-
-  /**
-   * Find a tiddler by bag UID and title
-   */
-  private async findTiddlerByBagAndTitle(
-    bagUid: number,
-    title: string,
-  ): Promise<Tiddler | null> {
-    const result = await this.kysely.db
-      .selectFrom('tiddler')
-      .selectAll()
-      .where('bag_uid', '=', bagUid)
-      .where('title', '=', title)
-      .where('is_deleted', '=', false)
-      .executeTakeFirst();
-    return result ?? null;
-  }
-
-  /**
-   * Get a tiddler by bag UID and title or throw NotFoundException
-   */
-  private async getTiddlerByBagAndTitle(
-    bagUid: number,
-    title: string,
-  ): Promise<Tiddler> {
-    const tiddler = await this.findTiddlerByBagAndTitle(bagUid, title);
-    if (!tiddler) {
-      throw new NotFoundException(`Tiddler "${title}" not found in bag`);
-    }
-    return tiddler;
-  }
-
-  /**
-   * Get all fields for a tiddler
-   */
-  private async getFieldsByTiddlerUid(
-    tiddlerUid: number,
-  ): Promise<Record<string, string>> {
-    const fields = await this.kysely.db
-      .selectFrom('field')
-      .selectAll()
-      .where('tiddler_uid', '=', tiddlerUid)
-      .execute();
-
-    const fieldMap: Record<string, string> = {};
-    for (const field of fields) {
-      fieldMap[field.field_name] = field.field_value;
-    }
-    return fieldMap;
+      return revisionId;
+    });
   }
 }

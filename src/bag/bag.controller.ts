@@ -27,11 +27,15 @@ import {
   TiddlerDeleteResultDto,
 } from './dto';
 import { BagService } from './bag.service';
+import { BagRepository } from './bag.repository';
 
 @ApiTags('Bags')
 @Controller('bags')
 export class BagController {
-  constructor(private readonly bagService: BagService) {}
+  constructor(
+    private readonly bagService: BagService,
+    private readonly bagRepository: BagRepository,
+  ) {}
 
   @Post(':bag_name/tiddlers')
   @ApiOperation({
@@ -93,7 +97,7 @@ export class BagController {
     @Param('bag_name') bagName: string,
     @Param('title') title: string,
   ): Promise<void> {
-    const exists = await this.bagService.tiddlerExists(bagName, title);
+    const exists = await this.bagRepository.isTiddlerExists(bagName, title);
     if (!exists) {
       throw new NotFoundException(
         `Tiddler "${title}" not found in bag "${bagName}"`,

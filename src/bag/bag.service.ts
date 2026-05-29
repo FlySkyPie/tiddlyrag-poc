@@ -31,13 +31,6 @@ export class BagService {
   }
 
   /**
-   * Check if a tiddler exists in a bag
-   */
-  public async tiddlerExists(bagName: string, title: string): Promise<boolean> {
-    return this.bagRepository.tiddlerExists(bagName, title);
-  }
-
-  /**
    * Save a tiddler to a bag
    */
   public async saveTiddler(
