@@ -9,6 +9,9 @@ import {
   Body,
   UseInterceptors,
   UploadedFiles,
+  HttpCode,
+  HttpStatus,
+  NotFoundException,
 } from '@nestjs/common';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import {
@@ -23,10 +26,13 @@ import {
   TiddlerSaveResultDto,
   TiddlerDeleteResultDto,
 } from './dto';
+import { BagService } from './bag.service';
 
 @ApiTags('Bags')
 @Controller('bags')
 export class BagController {
+  constructor(private readonly bagService: BagService) {}
+
   @Post(':bag_name/tiddlers')
   @ApiOperation({
     summary: 'Create or update a tiddler in a bag via multi-part form upload',
@@ -49,7 +55,14 @@ export class BagController {
     @Param('bag_name') bagName: string,
     @UploadedFiles() files: Express.Multer.File[],
   ): Promise<TiddlerSaveResultDto> {
-    throw new Error('Not implement yet');
+    // Extract title and text from uploaded files
+    const titleFile = files?.find((f) => f.fieldname === 'title');
+    const textFile = files?.find((f) => f.fieldname === 'text');
+
+    const title = titleFile?.buffer?.toString() || '';
+    const text = textFile?.buffer?.toString() || '';
+
+    return this.bagService.saveTiddlerFromMultipart(bagName, title, text);
   }
 
   @Get(':bag_name/tiddlers/:title')
@@ -66,7 +79,7 @@ export class BagController {
     @Param('bag_name') bagName: string,
     @Param('title') title: string,
   ): Promise<TiddlerFieldsDto> {
-    throw new Error('Not implement yet');
+    return this.bagService.getTiddler(bagName, title);
   }
 
   @Head(':bag_name/tiddlers/:title')
@@ -75,11 +88,17 @@ export class BagController {
   @ApiParam({ name: 'title', description: 'The title of the tiddler' })
   @ApiResponse({ status: 200, description: 'Tiddler exists' })
   @ApiResponse({ status: 404, description: 'Tiddler not found' })
+  @HttpCode(HttpStatus.OK)
   async headBagTiddler(
     @Param('bag_name') bagName: string,
     @Param('title') title: string,
   ): Promise<void> {
-    throw new Error('Not implement yet');
+    const exists = await this.bagService.tiddlerExists(bagName, title);
+    if (!exists) {
+      throw new NotFoundException(
+        `Tiddler "${title}" not found in bag "${bagName}"`,
+      );
+    }
   }
 
   @Put(':bag_name/tiddlers/:title')
@@ -97,7 +116,9 @@ export class BagController {
     @Param('title') title: string,
     @Body() body: TiddlerFieldsDto,
   ): Promise<TiddlerSaveResultDto> {
-    throw new Error('Not implement yet');
+    // Ensure the title from the body matches the URL param
+    const fields = { ...body, title: body.title || title };
+    return this.bagService.saveTiddler(bagName, title, fields);
   }
 
   @Delete(':bag_name/tiddlers/:title')
@@ -113,6 +134,6 @@ export class BagController {
     @Param('bag_name') bagName: string,
     @Param('title') title: string,
   ): Promise<TiddlerDeleteResultDto> {
-    throw new Error('Not implement yet');
+    return this.bagService.deleteTiddler(bagName, title);
   }
 }
