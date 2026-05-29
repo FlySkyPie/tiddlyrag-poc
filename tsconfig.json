@@ -23,5 +23,11 @@
     "noFallthroughCasesInSwitch": false,
 
     "types": ["multer"]
-  }
+  },
+"include": ["src/**/*"],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "spec"
+  ]
 }

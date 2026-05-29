@@ -1,5 +1,7 @@
 import { Controller, Post, Body, HttpCode } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
 
+@ApiTags('Bags', 'Admin')
 @Controller('admin')
 export class BagAdminController {
   @Post('bag_create_or_update')
