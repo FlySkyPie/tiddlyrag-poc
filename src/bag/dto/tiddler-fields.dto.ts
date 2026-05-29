@@ -5,6 +5,8 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
  * Corresponds to TiddlerFields schema in OpenAPI spec
  */
 export class TiddlerFieldsDto {
+  [key: string]: any;
+
   @ApiProperty({ description: 'The title of the tiddler' })
   title!: string;
 
@@ -22,6 +24,4 @@ export class TiddlerFieldsDto {
 
   @ApiPropertyOptional({ description: 'Tags associated with the tiddler' })
   tags?: string[];
-
-  [key: string]: any;
 }
