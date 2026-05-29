@@ -4,7 +4,11 @@ import { randomUUID } from 'crypto';
 
 import type { Database } from '../database/interfaces/database';
 import { Bag } from '../database/interfaces/bag';
-import { Tiddler, NewTiddler, TiddlerUpdate } from '../database/interfaces/tiddler';
+import {
+  Tiddler,
+  NewTiddler,
+  TiddlerUpdate,
+} from '../database/interfaces/tiddler';
 import { NewField } from '../database/interfaces/field';
 
 export interface TiddlerWithFields {
@@ -26,7 +30,7 @@ export class BagRepository {
   /**
    * Find a bag by name
    */
-  async findBagByName(bagName: string): Promise<Bag | null> {
+  private async findBagByName(bagName: string): Promise<Bag | null> {
     const result = await this.db
       .selectFrom('bag')
       .selectAll()
@@ -38,7 +42,7 @@ export class BagRepository {
   /**
    * Get a bag by name or throw NotFoundException
    */
-  async getBagByName(bagName: string): Promise<Bag> {
+  private async getBagByName(bagName: string): Promise<Bag> {
     const bag = await this.findBagByName(bagName);
     if (!bag) {
       throw new NotFoundException(`Bag "${bagName}" not found`);
@@ -49,7 +53,7 @@ export class BagRepository {
   /**
    * Find a tiddler by bag UID and title
    */
-  async findTiddlerByBagAndTitle(
+  private async findTiddlerByBagAndTitle(
     bagUid: number,
     title: string,
   ): Promise<Tiddler | null> {
@@ -66,7 +70,7 @@ export class BagRepository {
   /**
    * Get a tiddler by bag UID and title or throw NotFoundException
    */
-  async getTiddlerByBagAndTitle(
+  private async getTiddlerByBagAndTitle(
     bagUid: number,
     title: string,
   ): Promise<Tiddler> {
@@ -80,7 +84,7 @@ export class BagRepository {
   /**
    * Get tiddler with all its fields by bag name and title
    */
-  async getTiddlerWithFields(
+  public async getTiddlerWithFields(
     bagName: string,
     title: string,
   ): Promise<TiddlerWithFields | null> {
@@ -102,7 +106,7 @@ export class BagRepository {
   /**
    * Get all fields for a tiddler
    */
-  async getFieldsByTiddlerUid(
+  private async getFieldsByTiddlerUid(
     tiddlerUid: number,
   ): Promise<Record<string, string>> {
     const fields = await this.db
@@ -121,7 +125,7 @@ export class BagRepository {
   /**
    * Check if a tiddler exists in a bag
    */
-  async tiddlerExists(bagName: string, title: string): Promise<boolean> {
+  public async tiddlerExists(bagName: string, title: string): Promise<boolean> {
     const bag = await this.findBagByName(bagName);
     if (!bag) {
       return false;
@@ -135,7 +139,7 @@ export class BagRepository {
    * Save a tiddler (create or update)
    * Returns the new revision_id
    */
-  async saveTiddler(
+  public async saveTiddler(
     bagName: string,
     title: string,
     fields: Record<string, unknown>,
@@ -201,7 +205,7 @@ export class BagRepository {
    * Delete a tiddler (soft delete)
    * Returns the new revision_id after deletion
    */
-  async deleteTiddler(bagName: string, title: string): Promise<string> {
+  public async deleteTiddler(bagName: string, title: string): Promise<string> {
     const bag = await this.getBagByName(bagName);
     const tiddler = await this.getTiddlerByBagAndTitle(bag.uid, title);
 

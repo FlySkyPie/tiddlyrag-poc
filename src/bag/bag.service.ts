@@ -12,11 +12,19 @@ export class BagService {
   /**
    * Get a tiddler from a bag with all its fields
    */
-  async getTiddler(bagName: string, title: string): Promise<TiddlerFieldsDto> {
-    const result = await this.bagRepository.getTiddlerWithFields(bagName, title);
+  public async getTiddler(
+    bagName: string,
+    title: string,
+  ): Promise<TiddlerFieldsDto> {
+    const result = await this.bagRepository.getTiddlerWithFields(
+      bagName,
+      title,
+    );
 
     if (!result) {
-      throw new NotFoundException(`Tiddler "${title}" not found in bag "${bagName}"`);
+      throw new NotFoundException(
+        `Tiddler "${title}" not found in bag "${bagName}"`,
+      );
     }
 
     return this.convertToTiddlerFieldsDto(result);
@@ -25,26 +33,30 @@ export class BagService {
   /**
    * Check if a tiddler exists in a bag
    */
-  async tiddlerExists(bagName: string, title: string): Promise<boolean> {
+  public async tiddlerExists(bagName: string, title: string): Promise<boolean> {
     return this.bagRepository.tiddlerExists(bagName, title);
   }
 
   /**
    * Save a tiddler to a bag
    */
-  async saveTiddler(
+  public async saveTiddler(
     bagName: string,
     title: string,
     fields: TiddlerFieldsDto,
   ): Promise<TiddlerSaveResultDto> {
-    const revisionId = await this.bagRepository.saveTiddler(bagName, title, fields);
+    const revisionId = await this.bagRepository.saveTiddler(
+      bagName,
+      title,
+      fields,
+    );
     return { revision_id: revisionId };
   }
 
   /**
    * Save a tiddler from multipart form data
    */
-  async saveTiddlerFromMultipart(
+  public async saveTiddlerFromMultipart(
     bagName: string,
     title: string,
     text: string,
@@ -54,14 +66,18 @@ export class BagService {
       text,
     };
 
-    const revisionId = await this.bagRepository.saveTiddler(bagName, title, fields);
+    const revisionId = await this.bagRepository.saveTiddler(
+      bagName,
+      title,
+      fields,
+    );
     return { revision_id: revisionId };
   }
 
   /**
    * Delete a tiddler from a bag
    */
-  async deleteTiddler(
+  public async deleteTiddler(
     bagName: string,
     title: string,
   ): Promise<TiddlerDeleteResultDto> {
@@ -72,7 +88,9 @@ export class BagService {
   /**
    * Convert TiddlerWithFields to TiddlerFieldsDto
    */
-  private convertToTiddlerFieldsDto(result: TiddlerWithFields): TiddlerFieldsDto {
+  private convertToTiddlerFieldsDto(
+    result: TiddlerWithFields,
+  ): TiddlerFieldsDto {
     const { tiddler, fields } = result;
 
     const dto = new TiddlerFieldsDto();
