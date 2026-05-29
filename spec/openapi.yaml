@@ -125,12 +125,7 @@ paths:
         content:
           multipart/form-data:
             schema:
-              type: object
-              properties:
-                title:
-                  type: string
-                text:
-                  type: string
+              $ref: '#/components/schemas/TiddlerMultipartForm'
       responses:
         '200':
           description: Success
@@ -162,7 +157,9 @@ paths:
           content:
             application/json:
               schema:
-                type: object
+                $ref: '#/components/schemas/TiddlerFields'
+        '404':
+          description: Tiddler not found
     head:
       tags:
         - Bags
@@ -182,6 +179,8 @@ paths:
       responses:
         '200':
           description: Tiddler exists
+        '404':
+          description: Tiddler not found
     put:
       tags:
         - Bags
@@ -203,10 +202,10 @@ paths:
         content:
           application/json:
             schema:
-              type: object
+              $ref: '#/components/schemas/TiddlerFields'
           text/x-mws-tiddler:
             schema:
-              type: string
+              $ref: '#/components/schemas/TiddlerFields'
       responses:
         '200':
           description: Successfully saved
@@ -756,6 +755,42 @@ components:
           type: number
         avatarUrl:
           type: string
+
+    TiddlerFields:
+      type: object
+      description: A tiddler with its fields and content
+      properties:
+        title:
+          type: string
+        text:
+          type: string
+        type:
+          type: string
+        created:
+          type: string
+        modified:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        # Additional fields are allowed
+        additionalProperties:
+          type: string
+
+    TiddlerMultipartForm:
+      type: object
+      description: Multipart form for uploading a tiddler
+      required:
+        - title
+        - text
+      properties:
+        title:
+          type: string
+          description: The title of the tiddler
+        text:
+          type: string
+          description: The text/content of the tiddler
 
     TiddlerSaveResult:
       type: object
