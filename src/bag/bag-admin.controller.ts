@@ -27,7 +27,9 @@ export class BagAdminController {
   async deleteBag(
     @Body() body: BagDeleteInputDto,
   ): Promise<{ success: boolean }> {
-    throw new Error('Not implement yet');
+    // Skip AuthN/AuthZ logic for now - pass default values
+    // TODO: Get actual userId and isAdmin from request
+    return this.bagService.deleteBag(body, 'anonymous', false);
   }
 
   @Post('bag_acl_update')

@@ -281,4 +281,38 @@ export class BagRepository {
       return updated;
     });
   }
+
+  /**
+   * Delete a bag
+   * @param bagName - The name of the bag to delete
+   * @throws Error if bag not found or bag has tiddlers
+   */
+  public async deleteBag(bagName: string): Promise<void> {
+    return this.kysely.db.transaction().execute(async (trx) => {
+      const bag = await trx
+        .selectFrom('bag')
+        .selectAll()
+        .where('bag_name', '=', bagName)
+        .executeTakeFirst();
+
+      if (!bag) {
+        throw new NotFoundException(`Bag "${bagName}" not found`);
+      }
+
+      // Check if bag has tiddlers
+      const tiddlerCount = await trx
+        .selectFrom('tiddler')
+        .select(({ fn }) => [fn.countAll().as('count')])
+        .where('bag_uid', '=', bag.uid)
+        .where('is_deleted', '=', false)
+        .executeTakeFirst();
+
+      if (tiddlerCount && Number(tiddlerCount.count) > 0) {
+        throw new Error('Bag has tiddlers added and can no longer be deleted.');
+      }
+
+      // Delete the bag
+      await trx.deleteFrom('bag').where('bag_name', '=', bagName).execute();
+    });
+  }
 }
