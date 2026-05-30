@@ -5,16 +5,21 @@ import {
   BagDeleteInputDto,
   BagAclUpdateInputDto,
 } from './dto';
+import { BagService } from './bag.service';
 
 @ApiTags('Bags', 'Admin')
 @Controller('admin')
 export class BagAdminController {
+  constructor(private readonly bagService: BagService) {}
+
   @Post('bag_create_or_update')
   @HttpCode(200)
   async createOrUpdateBag(
     @Body() body: BagCreateOrUpdateInputDto,
   ): Promise<{ success: boolean }> {
-    throw new Error('Not implement yet');
+    // Skip AuthN/AuthZ logic for now - pass default values
+    // TODO: Get actual userId and isAdmin from request
+    return this.bagService.createOrUpdateBag(body, 'anonymous', false);
   }
 
   @Post('bag_delete')

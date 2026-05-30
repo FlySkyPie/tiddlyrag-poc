@@ -9,6 +9,7 @@ import {
   TiddlerUpdate,
 } from '../database/interfaces/tiddler';
 import { Field, NewField } from '../database/interfaces/field';
+import { Bag, NewBag, BagUpdate } from '../database/interfaces/bag';
 
 export interface TiddlerWithFields {
   tiddler: Tiddler;
@@ -204,6 +205,81 @@ export class BagRepository {
         .execute();
 
       return revisionId;
+    });
+  }
+
+  /**
+   * Create or update a bag
+   * Returns the bag
+   */
+  public async createOrUpdateBag(
+    bagName: string,
+    description: string | undefined,
+    ownerUid: number | null,
+    createOnly: boolean,
+  ): Promise<Bag> {
+    return this.kysely.db.transaction().execute(async (trx) => {
+      const existing = await trx
+        .selectFrom('bag')
+        .selectAll()
+        .where('bag_name', '=', bagName)
+        .executeTakeFirst();
+
+      if (existing) {
+        if (createOnly) {
+          throw new Error(`A bag with this name already exists`);
+        }
+
+        // Update existing bag
+        const updateData: BagUpdate = {
+          description: description ?? existing.description,
+        };
+
+        // Only update owner if provided
+        if (ownerUid !== undefined) {
+          updateData.owner_uid = ownerUid;
+        }
+
+        await trx
+          .updateTable('bag')
+          .set(updateData)
+          .where('bag_name', '=', bagName)
+          .execute();
+
+        const updated = await trx
+          .selectFrom('bag')
+          .selectAll()
+          .where('bag_name', '=', bagName)
+          .executeTakeFirst();
+
+        if (!updated) {
+          throw new Error('Failed to update bag');
+        }
+
+        return updated;
+      } else {
+        // Create new bag
+        const newBag: NewBag = {
+          bag_id: randomUUID(),
+          bag_name: bagName,
+          description: description ?? '',
+          owner_uid: ownerUid,
+        };
+
+        await trx.insertInto('bag').values(newBag).execute();
+
+        const created = await trx
+          .selectFrom('bag')
+          .selectAll()
+          .where('bag_name', '=', bagName)
+          .executeTakeFirst();
+
+        if (!created) {
+          throw new Error('Failed to create bag');
+        }
+
+        return created;
+      }
     });
   }
 }

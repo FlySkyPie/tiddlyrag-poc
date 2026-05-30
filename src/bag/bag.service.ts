@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 
 import { BagRepository } from './bag.repository';
+import { BagCreateOrUpdateInputDto } from './dto';
 import { TiddlerFieldsDto } from './dto';
 import { TiddlerSaveResultDto } from './dto/tiddler-save-result.dto';
 import { TiddlerDeleteResultDto } from './dto/tiddler-delete-result.dto';
@@ -91,5 +92,43 @@ export class BagService {
   ): Promise<TiddlerDeleteResultDto> {
     const revisionId = await this.bagRepository.deleteTiddler(bagName, title);
     return { revision_id: revisionId };
+  }
+
+  /**
+   * Create or update a bag
+   * @param input - The bag create or update input
+   * @param userId - The user ID of the current user (for owner assignment)
+   * @param isAdmin - Whether the current user is an admin
+   * @returns The created/updated bag
+   */
+  public async createOrUpdateBag(
+    input: BagCreateOrUpdateInputDto,
+    userId: string,
+    isAdmin: boolean,
+  ): Promise<{ success: boolean }> {
+    // Skip AuthN/AuthZ logic for now as per task requirements
+    // But we need to handle owner_id mapping
+
+    let ownerUid: number | null = null;
+
+    // If owner_id is provided and user is admin, resolve to owner_uid
+    if (input.owner_id && isAdmin) {
+      // TODO: Resolve owner_id to owner_uid via user repository
+      // For now, we'll set it to null and let the repository handle it
+      ownerUid = null;
+    } else if (!input.owner_id && !isAdmin) {
+      // For non-admin users, assign themselves as owner
+      // TODO: Resolve userId to owner_uid via user repository
+      ownerUid = null;
+    }
+
+    await this.bagRepository.createOrUpdateBag(
+      input.bag_name,
+      input.description,
+      ownerUid,
+      input.create_only,
+    );
+
+    return { success: true };
   }
 }
