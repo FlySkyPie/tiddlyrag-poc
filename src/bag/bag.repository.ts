@@ -225,40 +225,7 @@ export class BagRepository {
         .where('bag_name', '=', bagName)
         .executeTakeFirst();
 
-      if (existing) {
-        if (createOnly) {
-          throw new Error(`A bag with this name already exists`);
-        }
-
-        // Update existing bag
-        const updateData: BagUpdate = {
-          description: description ?? existing.description,
-        };
-
-        // Only update owner if provided
-        if (ownerUid !== undefined) {
-          updateData.owner_uid = ownerUid;
-        }
-
-        await trx
-          .updateTable('bag')
-          .set(updateData)
-          .where('bag_name', '=', bagName)
-          .execute();
-
-        const updated = await trx
-          .selectFrom('bag')
-          .selectAll()
-          .where('bag_name', '=', bagName)
-          .executeTakeFirst();
-
-        if (!updated) {
-          throw new Error('Failed to update bag');
-        }
-
-        return updated;
-      } else {
-        // Create new bag
+      if (!existing) {
         const newBag: NewBag = {
           bag_id: randomUUID(),
           bag_name: bagName,
@@ -280,6 +247,38 @@ export class BagRepository {
 
         return created;
       }
+
+      if (createOnly) {
+        throw new Error(`A bag with this name already exists`);
+      }
+
+      // Update existing bag
+      const updateData: BagUpdate = {
+        description: description ?? existing.description,
+      };
+
+      // Only update owner if provided
+      if (ownerUid !== undefined) {
+        updateData.owner_uid = ownerUid;
+      }
+
+      await trx
+        .updateTable('bag')
+        .set(updateData)
+        .where('bag_name', '=', bagName)
+        .execute();
+
+      const updated = await trx
+        .selectFrom('bag')
+        .selectAll()
+        .where('bag_name', '=', bagName)
+        .executeTakeFirst();
+
+      if (!updated) {
+        throw new Error('Failed to update bag');
+      }
+
+      return updated;
     });
   }
 }
