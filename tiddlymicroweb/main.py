@@ -1,6 +1,6 @@
 from nest.core import PyNestFactory
 
-from .app.app_module import AppModule
+from .application.app.app_module import AppModule
 
 app = PyNestFactory.create(
     AppModule,
