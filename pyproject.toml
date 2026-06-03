@@ -1,0 +1,16 @@
+[project]
+name = "tiddly-micro-web"
+version = "0.1.0"
+description = "Default template for PDM package"
+authors = [{ name = "Wei Ji (FlySkyPie)", email = "c445dj544@gmail.com" }]
+dependencies = ["pynest-api"]
+requires-python = "==3.12.*"
+readme = "README.md"
+license = { text = "MIT" }
+
+
+[tool.pdm]
+distribution = false
+
+[tool.pdm.scripts]
+dev.cmd = "uvicorn src.main:app --reload --host 0.0.0.0 --port 8000"
