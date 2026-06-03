@@ -14,7 +14,7 @@ info:
     - `text/html` - HTML representation
     - `text/plain` - Plain text representation
     - `application/json` or `application/vnd.tiddlyweb+json` - JSON representation
-  version: 1.0.0
+  version: 2.4.3
 servers:
   - url: http://localhost:8080
     description: Default TiddlyWeb server
