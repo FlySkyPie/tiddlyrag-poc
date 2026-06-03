@@ -79,18 +79,7 @@ paths:
                 type: string
             application/vnd.tiddlyweb+json:
               schema:
-                type: object
-                properties:
-                  name:
-                    type: string
-                  policy:
-                    type: object
-                  recipe:
-                    type: array
-                    items:
-                      type: array
-                      items:
-                        type: string
+                $ref: '#/components/schemas/Recipe'
         '404':
           description: Recipe not found
     put:
@@ -110,18 +99,7 @@ paths:
               type: string
           application/vnd.tiddlyweb+json:
             schema:
-              type: object
-              properties:
-                name:
-                  type: string
-                policy:
-                  type: object
-                recipe:
-                  type: array
-                  items:
-                    type: array
-                    items:
-                      type: string
+              $ref: '#/components/schemas/Recipe'
       responses:
         '204':
           description: Recipe updated successfully
@@ -209,7 +187,7 @@ paths:
                 type: string
             application/vnd.tiddlyweb+json:
               schema:
-                type: object
+                $ref: '#/components/schemas/Tiddler'
         '404':
           description: Tiddler not found
     put:
@@ -234,7 +212,7 @@ paths:
               type: string
           application/vnd.tiddlyweb+json:
             schema:
-              type: object
+              $ref: '#/components/schemas/Tiddler'
       responses:
         '204':
           description: Tiddler updated successfully
@@ -271,7 +249,7 @@ paths:
                 type: string
             application/vnd.tiddlyweb+json:
               schema:
-                type: object
+                $ref: '#/components/schemas/Tiddler'
         '404':
           description: Tiddler revision not found
 
@@ -351,12 +329,7 @@ paths:
                 type: string
             application/vnd.tiddlyweb+json:
               schema:
-                type: object
-                properties:
-                  name:
-                    type: string
-                  policy:
-                    type: object
+                $ref: '#/components/schemas/Bag'
         '404':
           description: Bag not found
     put:
@@ -373,12 +346,7 @@ paths:
         content:
           application/vnd.tiddlyweb+json:
             schema:
-              type: object
-              properties:
-                name:
-                  type: string
-                policy:
-                  type: object
+              $ref: '#/components/schemas/Bag'
       responses:
         '204':
           description: Bag updated successfully
@@ -466,7 +434,7 @@ paths:
                 type: string
             application/vnd.tiddlyweb+json:
               schema:
-                type: object
+                $ref: '#/components/schemas/Tiddler'
         '404':
           description: Tiddler not found
     put:
@@ -491,7 +459,7 @@ paths:
               type: string
           application/vnd.tiddlyweb+json:
             schema:
-              type: object
+              $ref: '#/components/schemas/Tiddler'
       responses:
         '204':
           description: Tiddler updated successfully
@@ -547,7 +515,7 @@ paths:
                 type: string
             application/vnd.tiddlyweb+json:
               schema:
-                type: object
+                $ref: '#/components/schemas/Tiddler'
         '404':
           description: Tiddler revision not found
 
@@ -716,15 +684,19 @@ components:
       properties:
         name:
           type: string
+        desc:
+          type: string
         policy:
-          type: object
+          $ref: '#/components/schemas/Policy'
     Recipe:
       type: object
       properties:
         name:
           type: string
+        desc:
+          type: string
         policy:
-          type: object
+          $ref: '#/components/schemas/Policy'
         recipe:
           type: array
           items:
@@ -751,7 +723,7 @@ components:
         recipe:
           type: string
         revision:
-          type: integer
+          type: string
         tags:
           type: array
           items:
@@ -760,6 +732,14 @@ components:
           type: object
           additionalProperties:
             type: string
+        type:
+          type: string
+        permissions:
+          type: array
+          items:
+            type: string
+        uri:
+          type: string
     Policy:
       type: object
       properties:
@@ -780,6 +760,10 @@ components:
           items:
             type: string
         manage:
+          type: array
+          items:
+            type: string
+        accept:
           type: array
           items:
             type: string
