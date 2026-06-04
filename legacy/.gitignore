@@ -1,0 +1,16 @@
+*.pyc
+build
+dist
+html
+pep8.py
+interesting_files.txt
+store
+tags
+tiddlyweb.log
+.figleaf
+dropall
+tiddlyweb.egg-info
+covered
+.coverage
+__pycache__
+.tox
