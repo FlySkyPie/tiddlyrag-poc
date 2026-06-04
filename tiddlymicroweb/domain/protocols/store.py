@@ -12,22 +12,24 @@ The StoreInterface combines all the specialized store protocols:
 - SearchableInterface: for search operations
 """
 
-from typing import Protocol, Any, Optional
+from typing import Protocol, Optional
 
 from tiddlymicroweb.domain.protocols.tiddler_store import TiddlerStoreInterface
 from tiddlymicroweb.domain.protocols.user_store import UserStoreInterface
 from tiddlymicroweb.domain.protocols.bag_store import BagStoreInterface
 from tiddlymicroweb.domain.protocols.recipe_store import RecipeStoreInterface
 from tiddlymicroweb.domain.protocols.searchable import SearchableInterface
+from tiddlymicroweb.domain.protocols.store_facade import StoreFacadeInterface
 
 
 class StoreInterface(
+    StoreFacadeInterface,
     TiddlerStoreInterface,
     UserStoreInterface,
     BagStoreInterface,
     RecipeStoreInterface,
     SearchableInterface,
-    Protocol
+    Protocol,
 ):
     """
     An implementation of the StoreInterface is a collection
@@ -49,9 +51,9 @@ class StoreInterface(
     If a method is not implemented by the StoreInterface,
     a StoreMethodNotImplemented exception is raised and the
     calling code is expected to handle that intelligently.
-    
+
     This interface inherits from:
-    - TiddlerStoreInterface: tiddler_delete, tiddler_get, tiddler_put, 
+    - TiddlerStoreInterface: tiddler_delete, tiddler_get, tiddler_put,
                            list_bag_tiddlers, list_tiddler_revisions
     - UserStoreInterface: user_delete, user_get, user_put, list_users
     - BagStoreInterface: bag_delete, bag_get, bag_put, list_bags
@@ -60,9 +62,7 @@ class StoreInterface(
     """
 
     def __init__(
-        self,
-        store_config: Optional[dict] = None,
-        environ: Optional[dict] = None
+        self, store_config: Optional[dict] = None, environ: Optional[dict] = None
     ) -> None:
         """
         Initialize the store with configuration and environment.

@@ -4,13 +4,13 @@ Searchable Interface Protocol for TiddlyMicroWeb.
 This module defines the Protocol interface for searchable storage implementations.
 """
 
-from typing import Protocol, Any, Optional
+from typing import Protocol, Any
 
 
 class SearchableInterface(Protocol):
     """
     Interface for searching tiddlers in the store.
-    
+
     Search implementations can vary widely - full-text search,
     metadata search, tag-based search, etc.
     """
