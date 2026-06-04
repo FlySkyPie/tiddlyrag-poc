@@ -146,12 +146,26 @@ class SelectFilter:
             # Binary tiddler
             return False
 
-    ATTRIBUTE_SELECTOR = {
-        "tag": tag_in_tags,
-        "text": text_in_text,
-        "field": field_in_fields,
-        "rbag": bag_in_recipe,
-    }
+    @property
+    def ATTRIBUTE_SELECTOR(self):
+        tag_in_tags = lambda entity, attribute, value: self.tag_in_tags(
+            entity, attribute, value
+        )
+        text_in_text = lambda entity, attribute, value: self.text_in_text(
+            entity, attribute, value
+        )
+        field_in_fields = lambda entity, attribute, value: self.field_in_fields(
+            entity, attribute, value
+        )
+        bag_in_recipe = lambda entity, attribute, value: self.bag_in_recipe(
+            entity, attribute, value
+        )
+        return {
+            "tag": tag_in_tags,
+            "text": text_in_text,
+            "field": field_in_fields,
+            "rbag": bag_in_recipe,
+        }
 
     def default_func(self, entity, attribute, value):
         """
