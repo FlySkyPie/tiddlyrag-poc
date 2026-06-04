@@ -9,6 +9,8 @@ the operations that can be performed on RecipeModel instances.
 """
 
 from typing import Protocol, Optional
+from abc import abstractmethod
+
 from tiddlymicroweb.domain.models.recipe import RecipeModel
 
 
@@ -18,7 +20,7 @@ class RecipeOperations(Protocol):
     
     These operations correspond to methods from the legacy TiddlyWeb Recipe model.
     """
-
+    @abstractmethod
     def set_recipe(self, recipe: RecipeModel, recipe_list: list) -> None:
         """
         Set the contents of the recipe list.
@@ -27,8 +29,9 @@ class RecipeOperations(Protocol):
             recipe: The recipe to set the list on
             recipe_list: A list of recipe entries
         """
-        ...
+        raise NotImplementedError
 
+    @abstractmethod
     def get_recipe(self, recipe: RecipeModel, template: Optional[dict] = None) -> list:
         """
         Return the recipe list as a list of tuple pairs.
@@ -42,4 +45,4 @@ class RecipeOperations(Protocol):
         Returns:
             A list of recipe entries
         """
-        ...
+        raise NotImplementedError
