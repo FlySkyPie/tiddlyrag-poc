@@ -31,17 +31,16 @@ When doing sorting ``ATTRIBUTE_SORT_KEY`` is consulted to canonicalize the
 value. See :py:mod:`tiddlyweb.filters.sort`.
 """
 
-try:
-    from itertools import ifilter as filter
-except ImportError:  # Python3 has built in filter that iterates
-    pass
 from operator import gt, lt
 
-from tiddlyweb.filters.sort import ATTRIBUTE_SORT_KEY
-from tiddlyweb.store import get_entity
+from ..protocols.entity_store import EntityStoreInterface
+from .sort import SortFilter
 
 
 class SelectFilter:
+    def __init__(self, store: EntityStoreInterface) -> None:
+        self.store = store
+        self._sortFilter = SortFilter(store)
 
     def select_parse(self, command):
         """
@@ -62,6 +61,7 @@ class SelectFilter:
                 return self.select_by_attribute(
                     attribute, args, entities, negate=True, environ=environ
                 )
+
             selector = negate_selector
 
         elif args.startswith("<"):
@@ -73,8 +73,12 @@ class SelectFilter:
                 value.
                 """
                 return self.select_relative_attribute(
-                    attribute, args, entities, lesser=True, environ=environ
+                    attribute,
+                    args,
+                    entities,
+                    lesser=True,
                 )
+
             selector = less_than_selector
 
         elif args.startswith(">"):
@@ -86,8 +90,12 @@ class SelectFilter:
                 value.
                 """
                 return self.select_relative_attribute(
-                    attribute, args, entities, greater=True, environ=environ
+                    attribute,
+                    args,
+                    entities,
+                    greater=True,
                 )
+
             selector = greater_than_selector
 
         else:
@@ -101,6 +109,7 @@ class SelectFilter:
                 return self.select_by_attribute(
                     attribute, args, entities, indexable=indexable, environ=environ
                 )
+
             selector = default_selector
 
         return selector
@@ -169,7 +178,6 @@ class SelectFilter:
         if environ is None:
             environ = {}
 
-        store = environ.get("tiddlyweb.store", None)
         indexer = environ.get("tiddlyweb.config", {}).get("indexer", None)
         if indexable and indexer:
             # If there is an exception, just let it raise.
@@ -184,7 +192,7 @@ class SelectFilter:
                 """
                 Return True if the entity's attribute matches value.
                 """
-                stored_entity = get_entity(entity, store)
+                stored_entity = self.store.get_entity(entity)
                 return select(stored_entity, attribute, value)
 
             if negate:
@@ -202,16 +210,12 @@ class SelectFilter:
             return filter(_filter, entities)
 
     def select_relative_attribute(
-        self, attribute, value, entities, greater=False, lesser=False, environ=None
+        self, attribute, value, entities, greater=False, lesser=False
     ):
         """
         Select entities that sort greater or less than the provided ``value``
         for the provided ``attribute``.
         """
-        if environ is None:
-            environ = {}
-
-        store = environ.get("tiddlyweb.store", None)
 
         def normalize_value(value):
             """lower case the value if it is a string"""
@@ -220,7 +224,7 @@ class SelectFilter:
             except AttributeError:
                 return value
 
-        func = ATTRIBUTE_SORT_KEY.get(attribute, normalize_value)
+        func = self._sortFilter.ATTRIBUTE_SORT_KEY.get(attribute, normalize_value)
 
         if greater:
             comparator = gt
@@ -234,7 +238,7 @@ class SelectFilter:
             Return true if entity's attribute is < or > (depending on
             comparator) the value in the filter.
             """
-            stored_entity = get_entity(entity, store)
+            stored_entity = self.store.get_entity(entity)
             if hasattr(stored_entity, "fields"):
                 return comparator(
                     func(

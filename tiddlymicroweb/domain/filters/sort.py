@@ -10,10 +10,13 @@ Atribute is either a real entity attribute or a key in
 key to pass to the sort. ``ATTRIBUTE_SORT_KEY`` can be extended by plugins.
 """
 
-from tiddlyweb.store import get_entity
+from ..protocols.entity_store import EntityStoreInterface
 
 
 class SortFilter:
+    def __init__(self, store: EntityStoreInterface) -> None:
+        self.store = store
+
     def date_to_canonical(self, datestring):
         """
         Take a (TiddlyWiki-style) string of 14 or less digits and turn it
@@ -43,29 +46,30 @@ class SortFilter:
         if attribute.startswith("-"):
             attribute = attribute.replace("-", "", 1)
 
-            def sorter(entities, indexable=False, environ=None):
+            def sorter(entities, indexable=False):
                 return self.sort_by_attribute(
-                    attribute, entities, reverse=True, environ=environ
+                    attribute,
+                    entities,
+                    reverse=True,
                 )
 
         else:
 
-            def sorter(entities, indexable=False, environ=None):
-                return self.sort_by_attribute(attribute, entities, environ=environ)
+            def sorter(entities, indexable=False):
+                return self.sort_by_attribute(
+                    attribute,
+                    entities,
+                )
 
         return sorter
 
-    def sort_by_attribute(self, attribute, entities, reverse=False, environ=None):
+    def sort_by_attribute(self, attribute, entities, reverse=False):
         """
         Sort a group of entities by some attribute.
         Inspect ``ATTRIBUTE_SORT_KEY`` to see if there is a special
         function by which we should generate the value for this
         attribute.
         """
-        if environ is None:
-            environ = {}
-
-        store = environ.get("tiddlyweb.store", None)
 
         func = self.ATTRIBUTE_SORT_KEY.get(attribute, lambda x: x.lower())
 
@@ -74,7 +78,7 @@ class SortFilter:
             Reify the attribute needed for sorting. If the entity
             has not already been loaded from the store, do so.
             """
-            stored_entity = get_entity(entity, store)
+            stored_entity = self.store.get_entity(entity)
             try:
                 return func(getattr(stored_entity, attribute))
             except AttributeError as attribute_exc:
