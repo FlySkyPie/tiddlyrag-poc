@@ -7,11 +7,11 @@ These are primarily related to handling :py:class:`recipes
 <tiddlyweb.model.recipe.Recipe>`.
 """
 
-from typing import Protocol
+from typing import Protocol, Any
 
 
 class OverlayResolverInterface(Protocol):
-    def get_tiddlers_from_recipe(self, recipe, environ=None):
+    def get_tiddlers_from_recipe(self, recipe, environ=None) -> Any:
         """
         Return the list of tiddlers that result from processing the ``recipe``.
 
@@ -23,7 +23,7 @@ class OverlayResolverInterface(Protocol):
         """
         ...
 
-    def determine_bag_from_recipe(self, recipe, tiddler, environ=None):
+    def determine_bag_from_recipe(self, recipe, tiddler, environ=None) -> Any:
         """
         Given a ``recipe`` and a ``tiddler`` determine the :py:class:`bag
         <tiddlyweb.model.bag.Bag>` in which this :py:class:`tiddler
@@ -40,7 +40,7 @@ class OverlayResolverInterface(Protocol):
         """
         ...
 
-    def readable_tiddlers_by_bag(self, store, tiddlers, usersign):
+    def readable_tiddlers_by_bag(self, store, tiddlers, usersign) -> Any:
         """
         Yield those tiddlers which are readable by the current ``usersign``.
         This means, depending on the ``read`` constraint on the
@@ -50,7 +50,7 @@ class OverlayResolverInterface(Protocol):
         """
         ...
 
-    def determine_bag_for_tiddler(self, recipe, tiddler, environ=None):
+    def determine_bag_for_tiddler(self, recipe, tiddler, environ=None) -> Any:
         """
         Return the :py:class:`bag <tiddlyweb.model.bag.Bag>` which this
         :py:class:`tiddler <tiddlyweb.model.tiddler.Tiddler>` would be in
@@ -64,7 +64,7 @@ class OverlayResolverInterface(Protocol):
         """
         ...
 
-    def get_tiddlers_from_bag(self, bag):
+    def get_tiddlers_from_bag(self, bag) -> Any:
         """
         Yield the individual :py:class:`tiddlers <tiddlyweb.model.tiddler.Tiddler>`
         that are in a :py:class:`bag <tiddlyweb.model.bag.Bag>`.
@@ -76,7 +76,7 @@ class OverlayResolverInterface(Protocol):
         """
         ...
 
-    def filter_tiddlers(self, tiddlers, filters, environ=None):
+    def filter_tiddlers(self, tiddlers, filters, environ=None) -> Any:
         """
         Return a generator of tiddlers resulting from filtering the provided
         iterator of tiddlers by the provided :py:mod:`filters <tiddlyweb.filters>`.
@@ -86,7 +86,7 @@ class OverlayResolverInterface(Protocol):
         """
         ...
 
-    def recipe_template(self, environ):
+    def recipe_template(self, environ) -> Any:
         """
         Provide a means to specify custom ``{{ key }}`` values in
         :py:class:`recipes <tiddlyweb.model.recipe.Recipe>` which are then
