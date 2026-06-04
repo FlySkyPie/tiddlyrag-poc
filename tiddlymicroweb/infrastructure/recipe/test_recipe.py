@@ -3,28 +3,32 @@ Test a recipe to confirm it does all its recipe
 things.
 """
 
+import pytest
 from .entity import RecipeEntity
 
-recipe_list = [
-        [u'bagone', u'select=title:TiddlerOne'],
-        [u'bagtwo', u'select=title:TiddlerTwo'],
-        [u'bagthree', u'select=tag:tagone;select=tag:tagthree']
+# Kept as a module-level constant since it's used for assertions across tests
+RECIPE_LIST = [
+    ['bagone', 'select=title:TiddlerOne'],
+    ['bagtwo', 'select=title:TiddlerTwo'],
+    ['bagthree', 'select=tag:tagone;select=tag:tagthree']
 ]
 
 
-def setup_module(module):
-    module.recipe = RecipeEntity(name='foorecipe')
+@pytest.fixture(scope="module")
+def recipe():
+    """Provides a shared RecipeEntity instance for the module."""
+    return RecipeEntity(name='foorecipe')
 
 
-def test_recipe_name():
+def test_recipe_name(recipe):
     assert recipe.name == 'foorecipe', 'our recipe gets its name right'
 
 
-def test_set_recipe():
+def test_set_recipe(recipe):
     """
     Confirm setting the recipe to the contents of a list.
     """
-    recipe.set_recipe(recipe_list)
+    recipe.set_recipe(RECIPE_LIST)
     assert len(recipe.get_recipe()) == 3
 
 
@@ -32,60 +36,60 @@ def test_recipe_has_description():
     """
     Confirm a recipe can set and use a description.
     """
-    recipe = RecipeEntity('hasbeen', desc='monkey puzzle')
+    recipe_instance = RecipeEntity('hasbeen', desc='monkey puzzle')
 
-    assert recipe.name == 'hasbeen'
-    assert recipe.desc == 'monkey puzzle'
+    assert recipe_instance.name == 'hasbeen'
+    assert recipe_instance.desc == 'monkey puzzle'
 
-    recipe.desc = 'collapsing sideburns'
-    assert recipe.desc == 'collapsing sideburns'
+    recipe_instance.desc = 'collapsing sideburns'
+    assert recipe_instance.desc == 'collapsing sideburns'
 
 
-def test_get_recipe_list():
+def test_get_recipe_list(recipe):
     """
     Get a representation of the recipe, a list of bag + filter URLs.
 
     Note that you can just use the object itself if you want.
     """
     rlist = recipe.get_recipe()
-    assert rlist == recipe_list
+    assert rlist == RECIPE_LIST
 
 
 def test_get_recipe_list_templated_bag():
-    recipe = RecipeEntity('tr')
-    recipe.set_recipe([('{{ user }}', '')])
-    list = recipe.get_recipe({'user': 'testuser'})
-    assert list[0][0] == 'testuser'
+    recipe_instance = RecipeEntity('tr')
+    recipe_instance.set_recipe([('{{ user }}', '')])
+    recipe_result = recipe_instance.get_recipe({'user': 'testuser'})
+    assert recipe_result[0][0] == 'testuser'
 
 
 def test_get_recipe_list_templated_filter():
-    recipe = RecipeEntity('tr')
-    recipe.set_recipe([('system', 'modifier={{ user }}')])
-    list = recipe.get_recipe({'user': 'testuser'})
-    assert list[0][1] == 'modifier=testuser'
+    recipe_instance = RecipeEntity('tr')
+    recipe_instance.set_recipe([('system', 'modifier={{ user }}')])
+    recipe_result = recipe_instance.get_recipe({'user': 'testuser'})
+    assert recipe_result[0][1] == 'modifier=testuser'
 
 
 def test_get_recipe_list_templated_filter2():
-    recipe = RecipeEntity('tr')
-    recipe.set_recipe([('system', 'modifier={{ user }};creator={{ user }}')])
-    list = recipe.get_recipe({'user': 'testuser'})
-    assert list[0][1] == 'modifier=testuser;creator=testuser'
+    recipe_instance = RecipeEntity('tr')
+    recipe_instance.set_recipe([('system', 'modifier={{ user }};creator={{ user }}')])
+    recipe_result = recipe_instance.get_recipe({'user': 'testuser'})
+    assert recipe_result[0][1] == 'modifier=testuser;creator=testuser'
 
 
 def test_get_recipe_list_templated_bag_filter():
-    recipe = RecipeEntity('tr')
-    recipe.set_recipe([('{{ bagname }}', 'modifier={{ user }}')])
-    list = recipe.get_recipe({'user': 'testuser', 'bagname': 'foobar'})
-    assert list[0][1] == 'modifier=testuser'
-    assert list[0][0] == 'foobar'
+    recipe_instance = RecipeEntity('tr')
+    recipe_instance.set_recipe([('{{ bagname }}', 'modifier={{ user }}')])
+    recipe_result = recipe_instance.get_recipe({'user': 'testuser', 'bagname': 'foobar'})
+    assert recipe_result[0][1] == 'modifier=testuser'
+    assert recipe_result[0][0] == 'foobar'
 
 
 def test_get_recipe_list_templated_bag_filter_defaulted_bag():
-    recipe = RecipeEntity('tr')
-    recipe.set_recipe([('{{ bagname:common }}', 'modifier={{ user }}')])
-    list = recipe.get_recipe({'user': 'testuser'})
-    assert list[0][1] == 'modifier=testuser'
-    assert list[0][0] == 'common'
+    recipe_instance = RecipeEntity('tr')
+    recipe_instance.set_recipe([('{{ bagname:common }}', 'modifier={{ user }}')])
+    recipe_result = recipe_instance.get_recipe({'user': 'testuser'})
+    assert recipe_result[0][1] == 'modifier=testuser'
+    assert recipe_result[0][0] == 'common'
 
 
 def test_recipe_policy():
