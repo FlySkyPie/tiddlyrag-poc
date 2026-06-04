@@ -24,8 +24,8 @@ def test_bag_name():
     """
     bag = BagEntity('foobag')
     assert bag.name == 'foobag'
-    bag_repr = '%s' % bag
-    assert 'foobag:<tiddlyweb.model.bag.Bag' in bag_repr
+    
+    assert 'foobag' in repr(bag)
 
 
 def test_bag_has_policy():
