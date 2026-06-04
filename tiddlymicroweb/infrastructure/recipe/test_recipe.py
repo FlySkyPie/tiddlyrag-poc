@@ -3,7 +3,7 @@ Test a recipe to confirm it does all its recipe
 things.
 """
 
-from tiddlyweb.model.recipe import Recipe
+from .entity import RecipeEntity
 
 recipe_list = [
         [u'bagone', u'select=title:TiddlerOne'],
@@ -13,7 +13,7 @@ recipe_list = [
 
 
 def setup_module(module):
-    module.recipe = Recipe(name='foorecipe')
+    module.recipe = RecipeEntity(name='foorecipe')
 
 
 def test_recipe_name():
@@ -32,7 +32,7 @@ def test_recipe_has_description():
     """
     Confirm a recipe can set and use a description.
     """
-    recipe = Recipe('hasbeen', desc='monkey puzzle')
+    recipe = RecipeEntity('hasbeen', desc='monkey puzzle')
 
     assert recipe.name == 'hasbeen'
     assert recipe.desc == 'monkey puzzle'
@@ -52,28 +52,28 @@ def test_get_recipe_list():
 
 
 def test_get_recipe_list_templated_bag():
-    recipe = Recipe('tr')
+    recipe = RecipeEntity('tr')
     recipe.set_recipe([('{{ user }}', '')])
     list = recipe.get_recipe({'user': 'testuser'})
     assert list[0][0] == 'testuser'
 
 
 def test_get_recipe_list_templated_filter():
-    recipe = Recipe('tr')
+    recipe = RecipeEntity('tr')
     recipe.set_recipe([('system', 'modifier={{ user }}')])
     list = recipe.get_recipe({'user': 'testuser'})
     assert list[0][1] == 'modifier=testuser'
 
 
 def test_get_recipe_list_templated_filter2():
-    recipe = Recipe('tr')
+    recipe = RecipeEntity('tr')
     recipe.set_recipe([('system', 'modifier={{ user }};creator={{ user }}')])
     list = recipe.get_recipe({'user': 'testuser'})
     assert list[0][1] == 'modifier=testuser;creator=testuser'
 
 
 def test_get_recipe_list_templated_bag_filter():
-    recipe = Recipe('tr')
+    recipe = RecipeEntity('tr')
     recipe.set_recipe([('{{ bagname }}', 'modifier={{ user }}')])
     list = recipe.get_recipe({'user': 'testuser', 'bagname': 'foobar'})
     assert list[0][1] == 'modifier=testuser'
@@ -81,7 +81,7 @@ def test_get_recipe_list_templated_bag_filter():
 
 
 def test_get_recipe_list_templated_bag_filter_defaulted_bag():
-    recipe = Recipe('tr')
+    recipe = RecipeEntity('tr')
     recipe.set_recipe([('{{ bagname:common }}', 'modifier={{ user }}')])
     list = recipe.get_recipe({'user': 'testuser'})
     assert list[0][1] == 'modifier=testuser'
@@ -89,7 +89,7 @@ def test_get_recipe_list_templated_bag_filter_defaulted_bag():
 
 
 def test_recipe_policy():
-    policy_recipe = Recipe(name='policed')
+    policy_recipe = RecipeEntity(name='policed')
     # test them all even though only manage is really used
     policy_recipe.policy.manage = ['a']
     policy_recipe.policy.read = ['b']
