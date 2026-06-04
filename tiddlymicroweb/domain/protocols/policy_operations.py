@@ -9,6 +9,8 @@ the operations that can be performed on PolicyModel instances.
 """
 
 from typing import Protocol
+from abc import abstractmethod
+
 from tiddlymicroweb.domain.models.policy import PolicyModel
 
 
@@ -19,6 +21,7 @@ class PolicyOperations(Protocol):
     These operations correspond to methods from the legacy TiddlyWeb Policy model.
     """
 
+    @abstractmethod
     def allows(self, policy: PolicyModel, usersign: dict, constraint: str) -> bool:
         """
         Check if a user is allowed to perform an action.
@@ -35,8 +38,9 @@ class PolicyOperations(Protocol):
             ForbiddenError: If the user is not allowed
             UserRequiredError: If a real user is required but not provided
         """
-        ...
+        raise NotImplementedError
 
+    @abstractmethod
     def user_perms(self, policy: PolicyModel, usersign: dict) -> list[str]:
         """
         Get a list of permissions the user has.
@@ -48,4 +52,4 @@ class PolicyOperations(Protocol):
         Returns:
             A list of permission names the user has
         """
-        ...
+        raise NotImplementedError

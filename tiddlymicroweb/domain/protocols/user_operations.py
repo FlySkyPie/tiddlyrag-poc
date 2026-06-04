@@ -9,6 +9,8 @@ the operations that can be performed on UserModel instances.
 """
 
 from typing import Protocol
+from abc import abstractmethod
+
 from tiddlymicroweb.domain.models.user import UserModel
 
 
@@ -19,6 +21,7 @@ class UserOperations(Protocol):
     These operations correspond to methods from the legacy TiddlyWeb User model.
     """
 
+    @abstractmethod
     def add_role(self, user: UserModel, role: str) -> None:
         """
         Add a role to the user.
@@ -27,8 +30,9 @@ class UserOperations(Protocol):
             user: The user to add the role to
             role: The role string to add
         """
-        ...
+        raise NotImplementedError
 
+    @abstractmethod
     def del_role(self, user: UserModel, role: str) -> None:
         """
         Remove a role from the user.
@@ -39,8 +43,9 @@ class UserOperations(Protocol):
             user: The user to remove the role from
             role: The role string to remove
         """
-        ...
+        raise NotImplementedError
 
+    @abstractmethod
     def list_roles(self, user: UserModel) -> list[str]:
         """
         List the roles that this user has.
@@ -51,8 +56,9 @@ class UserOperations(Protocol):
         Returns:
             A list of role strings
         """
-        ...
+        raise NotImplementedError
 
+    @abstractmethod
     def set_password(self, user: UserModel, password: str) -> None:
         """
         Set the password for this user.
@@ -63,8 +69,9 @@ class UserOperations(Protocol):
             user: The user to set the password for
             password: The password to set
         """
-        ...
+        raise NotImplementedError
 
+    @abstractmethod
     def check_password(self, user: UserModel, candidate_password: str) -> bool:
         """
         Check the password for this user.
@@ -76,4 +83,4 @@ class UserOperations(Protocol):
         Returns:
             True if the password is correct
         """
-        ...
+        raise NotImplementedError

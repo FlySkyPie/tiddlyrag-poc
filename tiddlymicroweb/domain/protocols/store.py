@@ -13,6 +13,7 @@ The StoreInterface combines all the specialized store protocols:
 """
 
 from typing import Protocol, Optional
+from abc import abstractmethod
 
 from tiddlymicroweb.domain.protocols.tiddler_store import TiddlerStoreInterface
 from tiddlymicroweb.domain.protocols.user_store import UserStoreInterface
@@ -61,10 +62,11 @@ class StoreInterface(
     - SearchableInterface: search
     """
 
+    @abstractmethod
     def __init__(
         self, store_config: Optional[dict] = None, environ: Optional[dict] = None
     ) -> None:
         """
         Initialize the store with configuration and environment.
         """
-        ...
+        raise NotImplementedError

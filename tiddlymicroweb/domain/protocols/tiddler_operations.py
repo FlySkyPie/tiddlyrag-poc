@@ -9,6 +9,8 @@ the operations that can be performed on TiddlerModel instances.
 """
 
 from typing import Protocol
+from abc import abstractmethod
+
 from tiddlymicroweb.domain.models.tiddler import TiddlerModel
 
 
@@ -19,6 +21,7 @@ class TiddlerOperations(Protocol):
     These operations correspond to methods from the legacy TiddlyWeb Tiddler model.
     """
 
+    @abstractmethod
     def get_creator(self, tiddler: TiddlerModel) -> str:
         """
         Get the creator of a tiddler.
@@ -31,8 +34,9 @@ class TiddlerOperations(Protocol):
         Returns:
             The creator string
         """
-        ...
+        raise NotImplementedError
 
+    @abstractmethod
     def set_creator(self, tiddler: TiddlerModel, creator: str) -> None:
         """
         Set the creator of a tiddler.
@@ -41,4 +45,4 @@ class TiddlerOperations(Protocol):
             tiddler: The tiddler to set the creator on
             creator: The creator string to set
         """
-        ...
+        raise NotImplementedError

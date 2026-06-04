@@ -5,6 +5,7 @@ This module defines the Protocol interface for user storage implementations.
 """
 
 from typing import Protocol, Any
+from abc import abstractmethod
 
 
 class UserStoreInterface(Protocol):
@@ -14,8 +15,9 @@ class UserStoreInterface(Protocol):
     Users are entities that can own bags and have authentication info.
     """
 
+    @abstractmethod
     def list_users(self) -> Any:
         """
         Retrieve a list of all user objects in the system.
         """
-        ...
+        raise NotImplementedError

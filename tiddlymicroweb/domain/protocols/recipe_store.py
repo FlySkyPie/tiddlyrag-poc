@@ -5,6 +5,7 @@ This module defines the Protocol interface for recipe storage implementations.
 """
 
 from typing import Protocol, Any
+from abc import abstractmethod
 
 
 class RecipeStoreInterface(Protocol):
@@ -14,8 +15,9 @@ class RecipeStoreInterface(Protocol):
     Recipes are collections of bags with filtering rules.
     """
 
+    @abstractmethod
     def list_recipes(self) -> Any:
         """
         Retrieve a list of all recipe objects in the system.
         """
-        ...
+        raise NotImplementedError
