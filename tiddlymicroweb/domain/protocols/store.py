@@ -3,12 +3,32 @@ Store Interface Protocol for TiddlyMicroWeb.
 
 This module defines the Protocol interface for storage implementations,
 based on the TiddlyWeb StorageInterface.
+
+The StoreInterface combines all the specialized store protocols:
+- TiddlerStoreInterface: for tiddler operations
+- UserStoreInterface: for user operations
+- BagStoreInterface: for bag operations
+- RecipeStoreInterface: for recipe operations
+- SearchableInterface: for search operations
 """
 
 from typing import Protocol, Any, Optional
 
+from tiddlymicroweb.domain.protocols.tiddler_store import TiddlerStoreInterface
+from tiddlymicroweb.domain.protocols.user_store import UserStoreInterface
+from tiddlymicroweb.domain.protocols.bag_store import BagStoreInterface
+from tiddlymicroweb.domain.protocols.recipe_store import RecipeStoreInterface
+from tiddlymicroweb.domain.protocols.searchable import SearchableInterface
 
-class StoreInterface(Protocol):
+
+class StoreInterface(
+    TiddlerStoreInterface,
+    UserStoreInterface,
+    BagStoreInterface,
+    RecipeStoreInterface,
+    SearchableInterface,
+    Protocol
+):
     """
     An implementation of the StoreInterface is a collection
     of methods that either store an object or retrieve an object.
@@ -29,6 +49,14 @@ class StoreInterface(Protocol):
     If a method is not implemented by the StoreInterface,
     a StoreMethodNotImplemented exception is raised and the
     calling code is expected to handle that intelligently.
+    
+    This interface inherits from:
+    - TiddlerStoreInterface: tiddler_delete, tiddler_get, tiddler_put, 
+                           list_bag_tiddlers, list_tiddler_revisions
+    - UserStoreInterface: user_delete, user_get, user_put, list_users
+    - BagStoreInterface: bag_delete, bag_get, bag_put, list_bags
+    - RecipeStoreInterface: recipe_delete, recipe_get, recipe_put, list_recipes
+    - SearchableInterface: search
     """
 
     def __init__(
@@ -38,119 +66,5 @@ class StoreInterface(Protocol):
     ) -> None:
         """
         Initialize the store with configuration and environment.
-        """
-        ...
-
-    def recipe_delete(self, recipe: Any) -> None:
-        """
-        Remove the recipe from the store.
-        """
-        ...
-
-    def recipe_get(self, recipe: Any) -> None:
-        """
-        Get the indicated recipe from the store.
-        """
-        ...
-
-    def recipe_put(self, recipe: Any) -> None:
-        """
-        Put recipe into the store.
-        """
-        ...
-
-    def bag_delete(self, bag: Any) -> None:
-        """
-        Remove bag from the store, including the tiddlers
-        contained by the bag.
-        """
-        ...
-
-    def bag_get(self, bag: Any) -> None:
-        """
-        Get the indicated bag from the store.
-        """
-        ...
-
-    def bag_put(self, bag: Any) -> None:
-        """
-        Put bag into the store.
-        """
-        ...
-
-    def tiddler_delete(self, tiddler: Any) -> None:
-        """
-        Delete tiddler (and all its revisions) from the store.
-        """
-        ...
-
-    def tiddler_get(self, tiddler: Any) -> None:
-        """
-        Get a tiddler from the store, returning a populated tiddler object.
-        """
-        ...
-
-    def tiddler_put(self, tiddler: Any) -> None:
-        """
-        Put tiddler into the store.
-        """
-        ...
-
-    def user_delete(self, user: Any) -> None:
-        """
-        Delete user from the store.
-        """
-        ...
-
-    def user_get(self, user: Any) -> None:
-        """
-        Get user from the store.
-        """
-        ...
-
-    def user_put(self, user: Any) -> None:
-        """
-        Put user into the store.
-        """
-        ...
-
-    def list_recipes(self) -> Any:
-        """
-        Retrieve a list of all recipe objects in the system.
-        """
-        ...
-
-    def list_bags(self) -> Any:
-        """
-        Retrieve a list of all bag objects in the system.
-        """
-        ...
-
-    def list_bag_tiddlers(self, bag: Any) -> Any:
-        """
-        Retrieve a list of all tiddler objects in the named bag.
-        """
-        ...
-
-    def list_users(self) -> Any:
-        """
-        Retrieve a list of all user objects in the system.
-        """
-        ...
-
-    def list_tiddler_revisions(self, tiddler: Any) -> Any:
-        """
-        Retrieve a list of all the revision identifiers
-        for the one tiddler.
-        """
-        ...
-
-    def search(self, search_query: Any) -> Any:
-        """
-        Search the entire tiddler store for search_query.
-
-        How search operates is entirely dependent on the StoreInterface
-        implementation. The only requirement is that an iterator of
-        tiddler objects is returned.
         """
         ...
