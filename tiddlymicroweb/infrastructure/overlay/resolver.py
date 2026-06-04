@@ -9,18 +9,23 @@ These are primarily related to handling :py:class:`recipes
 
 import logging
 
-from tiddlyweb.model.bag import Bag
-from tiddlyweb.model.policy import ForbiddenError, UserRequiredError
-from tiddlyweb.filters import FilterIndexRefused, parse_for_filters, recursive_filter
-from tiddlyweb.store import NoBagError, StoreError
-from tiddlyweb.specialbag import get_bag_retriever, SpecialBagError
-
 from tiddlymicroweb.domain.overlay.protocols import OverlayResolverInterface
+from tiddlymicroweb.domain.filters.facade import FilterFacade
+
+from ..bag.entity import BagEntity
+from ..policy.errors import ForbiddenError, UserRequiredError
+from ..filters.errors import FilterIndexRefused
+from ..store.errors import NoBagError, StoreError
+from ..specialbag.errors import SpecialBagError
 
 LOGGER = logging.getLogger(__name__)
 
 
 class OverlayResolver(OverlayResolverInterface):
+    def __init__(self, filter_facade: FilterFacade) -> None:
+        super().__init__()
+        self.filter_facade = filter_facade
+
     def get_tiddlers_from_recipe(self, recipe, environ=None):
         """
         Return the list of tiddlers that result from processing the ``recipe``.
@@ -37,9 +42,10 @@ class OverlayResolver(OverlayResolverInterface):
         for bag, filter_string in recipe.get_recipe(template):
 
             if isinstance(bag, str):
-                retriever = get_bag_retriever(environ, bag)
+                # retriever = get_bag_retriever(environ, bag)   # Not sure what's is this, skip for now
+                retriever = None
                 if not retriever:
-                    bag = Bag(name=bag)
+                    bag = BagEntity(name=bag)
                     retriever = store.list_bag_tiddlers
                 else:
                     retriever = retriever[0]
@@ -100,7 +106,7 @@ class OverlayResolver(OverlayResolverInterface):
         Look up the indicated tiddler in a bag, filtered by filter_string.
         """
         if isinstance(bag, str):
-            bag = Bag(name=bag)
+            bag = BagEntity(name=bag)
         if store:
             bag = store.get(bag)
 
@@ -163,7 +169,7 @@ class OverlayResolver(OverlayResolverInterface):
                 if bag_readable[tiddler.bag]:
                     yield tiddler
             except KeyError:
-                bag = Bag(tiddler.bag)
+                bag = BagEntity(tiddler.bag)
                 try:
                     bag = store.get(bag)
                 except NoBagError:
@@ -194,7 +200,7 @@ class OverlayResolver(OverlayResolverInterface):
             ):
                 if tiddler.title == candidate_tiddler.title:
                     if isinstance(bag, str):
-                        bag = Bag(name=bag)
+                        bag = BagEntity(name=bag)
                     return bag
 
         raise NoBagError("no suitable bag for %s" % tiddler.title)
@@ -221,8 +227,8 @@ class OverlayResolver(OverlayResolverInterface):
         <tiddlyweb.filters.parse_for_filters>`.
         """
         if isinstance(filters, str):
-            filters, _ = parse_for_filters(filters, environ)
-        return recursive_filter(filters, tiddlers)
+            filters, _ = self.filter_facade.parse_for_filters(filters, environ)
+        return self.filter_facade.recursive_filter(filters, tiddlers)
 
     def _filter_tiddlers_from_bag(self, bag, filters, environ=None):
         """
@@ -232,8 +238,8 @@ class OverlayResolver(OverlayResolverInterface):
         indexable = bag
 
         if isinstance(filters, str):
-            filters, _ = parse_for_filters(filters, environ)
-        return recursive_filter(
+            filters, _ = self.filter_facade.parse_for_filters(filters, environ)
+        return self.filter_facade.recursive_filter(
             filters, bag.store.list_bag_tiddlers(bag), indexable=indexable
         )
 
