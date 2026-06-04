@@ -3,12 +3,15 @@ Bag model - Anemic Domain Model (data only, no methods).
 """
 
 from dataclasses import dataclass, field
+from typing import Generic, TypeVar
 
 from .policy import PolicyModel
 
 
+T_Policy = TypeVar("T_Policy", bound=PolicyModel)
+
 @dataclass
-class BagModel:
+class BagModel(Generic[T_Policy]):
     """
     A Bag is a virtual container for Tiddlers.
 
@@ -19,6 +22,6 @@ class BagModel:
         store: Reference to the store (for persistence)
     """
     name: str
+    policy: T_Policy
     desc: str = ""
-    policy: PolicyModel = field(default_factory=PolicyModel)
     store: object = None  # Reference to Store object

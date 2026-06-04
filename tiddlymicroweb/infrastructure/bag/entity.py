@@ -1,9 +1,9 @@
+from dataclasses import dataclass, field
+
 from tiddlymicroweb.domain.models.bag import BagModel
 from tiddlymicroweb.infrastructure.policy.entity import PolicyEntity
 
+@dataclass
+class BagEntity(BagModel[PolicyEntity]):
+    policy: PolicyEntity = field(default_factory=PolicyEntity)
 
-class BagEntity(BagModel):
-    def __init__(self, name, desc=""):
-        self.name = name
-        self.desc = desc
-        self.policy = PolicyEntity()
