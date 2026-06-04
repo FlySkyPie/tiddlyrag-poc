@@ -2,10 +2,10 @@
 # It is not intended for manual editing.
 
 [metadata]
-groups = ["default"]
+groups = ["default", "dev"]
 strategy = []
 lock_version = "4.5.0"
-content_hash = "sha256:f824bb48129f02b45a20ee0ede34cd17e5384965c434fe545aca4a428fb7a655"
+content_hash = "sha256:73c2b5152b47d6f06c14647379615b8cb0b825431c7f0d45190ea75106f0e86b"
 
 [[metadata.targets]]
 requires_python = "==3.12.*"
@@ -126,6 +126,15 @@ files = [
 ]
 
 [[package]]
+name = "iniconfig"
+version = "2.3.0"
+summary = ""
+files = [
+    {file = "iniconfig-2.3.0-py3-none-any.whl", hash = "sha256:f631c04d2c48c52b84d0d0549c99ff3859c98df65b3101406327ecc7d53fbf12"},
+    {file = "iniconfig-2.3.0.tar.gz", hash = "sha256:c76315c77db068650d49c5b56314774a7804df16fee4402c1f19d6d15d8c4730"},
+]
+
+[[package]]
 name = "injector"
 version = "0.22.0"
 summary = ""
@@ -168,6 +177,15 @@ summary = ""
 files = [
     {file = "platformdirs-4.10.0-py3-none-any.whl", hash = "sha256:fb516cdb12eb0d857d0cd85a7c57cea4d060bee4578d6cf5a14dfdf8cbf8784a"},
     {file = "platformdirs-4.10.0.tar.gz", hash = "sha256:31e761a6a0ca04faf7353ea759bdba55652be214725111e5aac52dfa29d4bef7"},
+]
+
+[[package]]
+name = "pluggy"
+version = "1.6.0"
+summary = ""
+files = [
+    {file = "pluggy-1.6.0-py3-none-any.whl", hash = "sha256:e920276dd6813095e9377c0bc5566d94c932c33b27a3e3945d8389c374dd4746"},
+    {file = "pluggy-1.6.0.tar.gz", hash = "sha256:7dcc130b76258d33b90f61b658791dede3486c3e6bfb003ee5c9bfb396dd22f3"},
 ]
 
 [[package]]
@@ -216,6 +234,15 @@ files = [
 ]
 
 [[package]]
+name = "pygments"
+version = "2.20.0"
+summary = ""
+files = [
+    {file = "pygments-2.20.0-py3-none-any.whl", hash = "sha256:81a9e26dd42fd28a23a2d169d86d7ac03b46e2f8b59ed4698fb4785f946d0176"},
+    {file = "pygments-2.20.0.tar.gz", hash = "sha256:6757cd03768053ff99f3039c1a36d6c0aa0b263438fcab17520b30a303a82b5f"},
+]
+
+[[package]]
 name = "pynest-api"
 version = "0.6.2"
 summary = ""
@@ -232,6 +259,22 @@ dependencies = [
 files = [
     {file = "pynest_api-0.6.2-py3-none-any.whl", hash = "sha256:2a5e57b53034daa9ad785c39a57ec95f3b68fab00fe90396b233f7441ebe72dd"},
     {file = "pynest_api-0.6.2.tar.gz", hash = "sha256:91c4526a11cd559f031f271f3e4b782c0559287682d53828c472d9bc891b76a9"},
+]
+
+[[package]]
+name = "pytest"
+version = "9.0.3"
+summary = ""
+dependencies = [
+    "colorama; sys_platform == \"win32\"",
+    "iniconfig",
+    "packaging",
+    "pluggy",
+    "pygments",
+]
+files = [
+    {file = "pytest-9.0.3-py3-none-any.whl", hash = "sha256:2c5efc453d45394fdd706ade797c0a81091eccd1d6e4bccfcd476e2b8e0ab5d9"},
+    {file = "pytest-9.0.3.tar.gz", hash = "sha256:b86ada508af81d19edeb213c681b1d48246c1a91d304c6c81a427674c17eb91c"},
 ]
 
 [[package]]
