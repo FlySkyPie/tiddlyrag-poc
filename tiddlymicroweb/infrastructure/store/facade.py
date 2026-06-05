@@ -16,13 +16,16 @@ pattern established in the legacy ``tiddlyweb.store.Store``:
 
 from tiddlymicroweb.domain.protocols.store import StoreInterface
 from tiddlymicroweb.domain.protocols.store_facade import StoreFacadeInterface
+from tiddlymicroweb.domain.protocols.entity_retrievor import EntityRetrievorInterface
 from tiddlymicroweb.domain.store.protocol import StorageInterface
 from tiddlymicroweb.domain.models.bag import BagModel
 from tiddlymicroweb.domain.models.tiddler import TiddlerModel
 from tiddlymicroweb.domain.models.recipe import RecipeModel
 
+from .errors import StoreError
 
-class StoreFacade(StoreInterface, StoreFacadeInterface):
+
+class StoreFacade(StoreInterface, StoreFacadeInterface, EntityRetrievorInterface):
     """
     A facade that wraps a :py:class:`StorageInterface` and provides
     polymorphic ``get``, ``put``, ``delete`` dispatch along with
@@ -148,3 +151,26 @@ class StoreFacade(StoreInterface, StoreFacadeInterface):
         requirement is that an iterator of tiddler objects is returned.
         """
         return self.store.search(search_query)
+
+    def get_entity(self, entity):
+        """
+        Load the provided entity from the store if it has not already
+        been loaded. If it can't be found, still return the same entity,
+        just keep it empty.
+
+        This works for tiddlers, bags and recipes. Not users!
+        """
+        if self and not entity.store:
+            try:
+                try:
+                    stored_entity = entity.__class__(entity.title, entity.bag)
+                    if entity.revision:
+                        stored_entity.revision = entity.revision
+                except AttributeError:
+                    stored_entity = entity.__class__(entity.name)
+                stored_entity = self.get(stored_entity)
+            except (AttributeError, StoreError):
+                stored_entity = entity
+        else:
+            stored_entity = entity
+        return stored_entity

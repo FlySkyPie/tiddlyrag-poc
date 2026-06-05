@@ -42,10 +42,20 @@ def test_env():
     yield {"environ": environ, "store": store}
 
 
-def test_determine_bag_for_tiddler():
-    mock_store = MagicMock()
-    select_filter = SelectFilter(mock_store)
-    sort_filter = SortFilter(mock_store)
+@pytest.fixture(scope="module")
+def test_store():
+    specialbag_mock = MagicMock(spec=SpecialBagInterface)
+    helper = TextSerialization(specialbag_mock)
+    serializer = SerializationFacade(helper)
+    store_helper = MemTextStoreHelper(serializer)
+    store = StoreFacade(store_helper)
+
+    return store
+
+
+def test_determine_bag_for_tiddler(test_env, test_store: StoreFacade):
+    select_filter = SelectFilter(test_store)
+    sort_filter = SortFilter(test_store)
     filter_facade = FilterFacade(select_filter, sort_filter)
     resolver = OverlayResolver(filter_facade)
 

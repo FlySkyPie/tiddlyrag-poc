@@ -33,14 +33,14 @@ value. See :py:mod:`tiddlyweb.filters.sort`.
 
 from operator import gt, lt
 
-from ..protocols.entity_store import EntityStoreInterface
+from ..protocols.entity_retrievor import EntityRetrievorInterface
 from .sort import SortFilter
 
 
 class SelectFilter:
-    def __init__(self, store: EntityStoreInterface) -> None:
-        self.store = store
-        self._sortFilter = SortFilter(store)
+    def __init__(self, retrievor: EntityRetrievorInterface) -> None:
+        self.retrievor = retrievor
+        self._sortFilter = SortFilter(retrievor)
 
     def select_parse(self, command):
         """
@@ -206,7 +206,7 @@ class SelectFilter:
                 """
                 Return True if the entity's attribute matches value.
                 """
-                stored_entity = self.store.get_entity(entity)
+                stored_entity = self.retrievor.get_entity(entity)
                 return select(stored_entity, attribute, value)
 
             if negate:
@@ -252,7 +252,7 @@ class SelectFilter:
             Return true if entity's attribute is < or > (depending on
             comparator) the value in the filter.
             """
-            stored_entity = self.store.get_entity(entity)
+            stored_entity = self.retrievor.get_entity(entity)
             if hasattr(stored_entity, "fields"):
                 return comparator(
                     func(

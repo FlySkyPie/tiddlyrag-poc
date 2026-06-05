@@ -10,12 +10,12 @@ Atribute is either a real entity attribute or a key in
 key to pass to the sort. ``ATTRIBUTE_SORT_KEY`` can be extended by plugins.
 """
 
-from ..protocols.entity_store import EntityStoreInterface
+from ..protocols.entity_retrievor import EntityRetrievorInterface
 
 
 class SortFilter:
-    def __init__(self, store: EntityStoreInterface) -> None:
-        self.store = store
+    def __init__(self, retrievor: EntityRetrievorInterface) -> None:
+        self.retrievor = retrievor
 
     def date_to_canonical(self, datestring):
         """
@@ -83,7 +83,7 @@ class SortFilter:
             Reify the attribute needed for sorting. If the entity
             has not already been loaded from the store, do so.
             """
-            stored_entity = self.store.get_entity(entity)
+            stored_entity = self.retrievor.get_entity(entity)
             try:
                 return func(getattr(stored_entity, attribute))
             except AttributeError as attribute_exc:

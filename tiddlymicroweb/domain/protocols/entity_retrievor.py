@@ -2,7 +2,7 @@ from typing import Protocol, Any
 from abc import abstractmethod
 
 
-class EntityStoreInterface(Protocol):
+class EntityRetrievorInterface(Protocol):
 
     @abstractmethod
     def get_entity(self, entity) -> Any:
