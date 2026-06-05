@@ -10,6 +10,7 @@ from base64 import b64encode, b64decode
 from tiddlymicroweb.domain.serialization.protocols.serialization import (
     SerializationInterface,
 )
+from tiddlymicroweb.domain.protocols.url_helper import UrlHelperInterface
 
 from ..errors import TiddlerFormatError, BagFormatError, RecipeFormatError
 
@@ -18,7 +19,6 @@ from ...policy.entity import PolicyEntity
 from ...tiddler.entity_utils import EntityUtils as TiddlerUtils
 from ...wikitext.facade import WikitextFacade
 from ...store.errors import StoreError
-from tiddlyweb.web.util import tiddler_url
 
 
 class JsonSerialization(SerializationInterface):
@@ -29,11 +29,13 @@ class JsonSerialization(SerializationInterface):
     def __init__(
         self,
         wikitext: WikitextFacade,
+        url_helper: UrlHelperInterface,
         environ=None,
     ):
         if environ is None:
             environ = {}
         self.wikitext = wikitext
+        self.url_helper = url_helper
         self.environ = environ
 
     def list_recipes(self, recipes):
@@ -215,7 +217,7 @@ class JsonSerialization(SerializationInterface):
         for attribute in wanted_keys:
             wanted_info[attribute] = getattr(tiddler, attribute, None)
         wanted_info["permissions"] = self._tiddler_permissions(tiddler)
-        wanted_info["uri"] = tiddler_url(self.environ, tiddler)
+        wanted_info["uri"] = self.url_helper.tiddler_url(self.environ, tiddler)
         if fat:
             if tiddler.text:
                 if TiddlerUtils.binary_tiddler(tiddler):
