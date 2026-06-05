@@ -4,11 +4,11 @@ from abc import abstractmethod
 
 class SerializationFacadeInterface(Protocol):
     @abstractmethod
-    def to_string(self):
+    def to_string(self) -> str:
         raise NotImplementedError
 
     @abstractmethod
-    def from_string(self, input_string):
+    def from_string(self, input_string: str):
         raise NotImplementedError
 
     @abstractmethod

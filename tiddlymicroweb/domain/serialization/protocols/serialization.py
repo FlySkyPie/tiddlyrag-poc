@@ -46,7 +46,7 @@ class SerializationInterface(Protocol):
     """
 
     @abstractmethod
-    def recipe_as(self, recipe):
+    def recipe_as(self, recipe) -> str:
         """
         Serialize a :py::class:`Recipe <tiddlyweb.model.recipe.Recipe>`
         into this serializer's form.
@@ -63,7 +63,7 @@ class SerializationInterface(Protocol):
         raise NotImplementedError
 
     @abstractmethod
-    def bag_as(self, bag):
+    def bag_as(self, bag) -> str:
         """
         Serialize a :py:class:`Bag <tiddlyweb.model.bag.Bag>` into
         this serializer's form.
@@ -80,7 +80,7 @@ class SerializationInterface(Protocol):
         raise NotImplementedError
 
     @abstractmethod
-    def tiddler_as(self, tiddler):
+    def tiddler_as(self, tiddler) -> str:
         """
         Serialize a :py:class:`Tiddler <tiddlyweb.model.tiddler.Tiddler>`
         into this serializer's form.
@@ -131,7 +131,7 @@ class SerializationInterface(Protocol):
         raise NotImplementedError
 
     @abstractmethod
-    def tags_as(self, tags):
+    def tags_as(self, tags) -> str:
         """
         Not called directly, but made public for future
         use. Turn a list of tags into a serialized list.

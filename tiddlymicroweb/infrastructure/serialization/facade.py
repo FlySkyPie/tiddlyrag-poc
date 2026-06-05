@@ -9,6 +9,10 @@ types are handled and by what modules. See :py:mod:`tiddlyweb.config`
 for related configuration settings.
 """
 
+from tiddlymicroweb.domain.models.bag import BagModel
+from tiddlymicroweb.domain.models.tiddler import TiddlerModel
+from tiddlymicroweb.domain.models.recipe import RecipeModel
+
 from tiddlymicroweb.domain.serialization.protocols.serialization import (
     SerializationInterface,
 )
@@ -56,17 +60,19 @@ class SerializationFacade(SerializationFacadeInterface):
         self.environ = environ
         self.serialization = serialization
 
-    def __str__(self):
-        lower_class = superclass_name(self.object)
-        try:
-            string_func = getattr(self.serialization, "%s_as" % lower_class)
-        except AttributeError as exc:
-            raise AttributeError(
-                "unable to find to string function for %s: %s" % (lower_class, exc)
-            )
-        return string_func(self.object)
+    def __str__(self) -> str:
+        if isinstance(self.object, BagModel):
+            return self.serialization.bag_as(self.object)
+        if isinstance(self.object, TiddlerModel):
+            return self.serialization.tiddler_as(self.object)
+        if isinstance(self.object, RecipeModel):
+            return self.serialization.recipe_as(self.object)
 
-    def to_string(self):
+        raise AttributeError(
+            f"unable to find string function for unexpected type: {type(self.object).__name__}"
+        )
+
+    def to_string(self) -> str:
         """
         Provide a (usually unicode) string representation of the
         :py:class:`bag <tiddlyweb.model.bag.Bag>`, :py:class:`recipe
@@ -81,14 +87,16 @@ class SerializationFacade(SerializationFacadeInterface):
         of the type of ``self.object``. That is: populate ``self.object``
         based on ``input_string``.
         """
-        lower_class = superclass_name(self.object)
-        try:
-            object_func = getattr(self.serialization, "as_%s" % lower_class)
-        except AttributeError as exc:
-            raise AttributeError(
-                "unable to find from string function for %s: %s" % (lower_class, exc)
-            )
-        return object_func(self.object, input_string)
+        if isinstance(self.object, BagModel):
+            return self.serialization.as_bag(self.object, input_string)
+        if isinstance(self.object, TiddlerModel):
+            return self.serialization.as_tiddler(self.object, input_string)
+        if isinstance(self.object, RecipeModel):
+            return self.serialization.as_recipe(self.object, input_string)
+
+        raise AttributeError(
+            f"unable to find string function for unexpected type: {type(self.object).__name__}"
+        )
 
     def list_recipes(self, recipes):
         """
