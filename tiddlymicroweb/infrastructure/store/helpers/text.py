@@ -10,26 +10,38 @@ import os
 import simplejson
 import shutil
 import time
+from urllib.parse import quote, unquote
 
-from tiddlyweb.model.bag import Bag
-from tiddlyweb.model.policy import Policy
-from tiddlyweb.model.recipe import Recipe
-from tiddlyweb.model.tiddler import Tiddler
-from tiddlyweb.model.user import User
-from tiddlyweb.serializer import Serializer
-from tiddlyweb.store import (NoBagError, NoRecipeError, NoTiddlerError,
-        NoUserError, StoreLockError, StoreEncodingError)
-from tiddlyweb.stores import StorageInterface
-from tiddlyweb.util import (LockError, write_lock, write_unlock,
-        read_utf8_file, write_utf8_file)
+from tiddlymicroweb.domain.store.protocol import StorageInterface
 
-from tiddlyweb.fixups import quote, unquote
+from ...bag.entity import BagEntity
+from ...policy.entity import PolicyEntity
+from ...recipe.entity import RecipeEntity
+from ...tiddler.entity import TiddlerEntity
+from ...entities.user import UserEntity
+from ...serialization.facade import SerializationFacade
+from ...store.errors import (
+    NoBagError,
+    NoRecipeError,
+    NoTiddlerError,
+    NoUserError,
+    StoreLockError,
+    StoreEncodingError,
+)
+
+from tiddlyweb.util import (
+    LockError,
+    write_lock,
+    write_unlock,
+    read_utf8_file,
+    write_utf8_file,
+)
 
 
 LOGGER = logging.getLogger(__name__)
 
 
-class Store(StorageInterface):
+class TextStoreHelper(StorageInterface):
     """
     A :py:class:`StorageInterface <tiddlyweb.stores.StorageInterface>`
     which stores text-based representations in a collection of directories
@@ -40,10 +52,16 @@ class Store(StorageInterface):
     :py:class:`Serializer <tiddlyweb.serializer.Serializer>`.
     """
 
-    def __init__(self, store_config=None, environ=None):
-        super(Store, self).__init__(store_config, environ)
-        self.serializer = Serializer('text')
-        self._root = self._fixup_root(store_config['store_root'])
+    def __init__(self, serializer: SerializationFacade, store_config=None, environ=None):
+        if environ is None:
+            environ = {}
+        if store_config is None:
+            store_config = {}
+        self.environ = environ
+        self.store_config = store_config
+
+        self.serializer = serializer
+        self._root = self._fixup_root(store_config["store_root"])
         self._init_store()
 
     def _fixup_root(self, path):
@@ -53,8 +71,9 @@ class Store(StorageInterface):
         This is required in some web serving environments.
         """
         if not os.path.isabs(path):
-            path = os.path.join(self.environ['tiddlyweb.config'].
-                    get('root_dir', ''), path)
+            path = os.path.join(
+                self.environ["tiddlyweb.config"].get("root_dir", ""), path
+            )
         return path
 
     def _init_store(self):
@@ -63,7 +82,7 @@ class Store(StorageInterface):
         """
         if not os.path.exists(self._store_root()):
             os.mkdir(self._store_root())
-            for name in ['bags', 'recipes', 'users']:
+            for name in ["bags", "recipes", "users"]:
                 path = os.path.join(self._store_root(), name)
                 if not os.path.exists(path):
                     os.mkdir(path)
@@ -77,13 +96,12 @@ class Store(StorageInterface):
         try:
             recipe_path = self._recipe_path(recipe)
             if not os.path.exists(recipe_path):
-                raise NoRecipeError('%s not present' % recipe_path)
+                raise NoRecipeError("%s not present" % recipe_path)
             os.remove(recipe_path)
         except (NoRecipeError, StoreEncodingError) as exc:
             raise NoRecipeError(exc)
         except Exception as exc:
-            raise IOError('unable to delete recipe %s: %s' %
-                    (recipe.name, exc))
+            raise IOError("unable to delete recipe %s: %s" % (recipe.name, exc))
 
     def recipe_get(self, recipe):
         """
@@ -97,8 +115,7 @@ class Store(StorageInterface):
         except StoreEncodingError as exc:
             raise NoRecipeError(exc)
         except IOError as exc:
-            raise NoRecipeError('unable to get recipe %s: %s' %
-                    (recipe.name, exc))
+            raise NoRecipeError("unable to get recipe %s: %s" % (recipe.name, exc))
 
         return self.serializer.from_string(recipe_string)
 
@@ -124,12 +141,12 @@ class Store(StorageInterface):
 
         try:
             if not os.path.exists(bag_path):
-                raise NoBagError('%s not present' % bag_path)
+                raise NoBagError("%s not present" % bag_path)
             shutil.rmtree(bag_path)
         except NoBagError:
             raise
         except Exception as exc:
-            raise IOError('unable to delete bag %s: %s' % (bag.name, exc))
+            raise IOError("unable to delete bag %s: %s" % (bag.name, exc))
 
     def bag_get(self, bag):
         """
@@ -143,8 +160,8 @@ class Store(StorageInterface):
             bag.policy = self._read_policy(bag_path)
         except IOError as exc:
             raise NoBagError(
-                    'unable to read policy or description at %s: %s' %
-                    (bag_path, exc))
+                "unable to read policy or description at %s: %s" % (bag_path, exc)
+            )
 
         return bag
 
@@ -172,12 +189,12 @@ class Store(StorageInterface):
         try:
             tiddler_base_filename = self._tiddler_base_filename(tiddler)
             if not os.path.exists(tiddler_base_filename):
-                raise NoTiddlerError('%s not present' % tiddler_base_filename)
+                raise NoTiddlerError("%s not present" % tiddler_base_filename)
             shutil.rmtree(tiddler_base_filename)
         except NoTiddlerError:
             raise
         except Exception as exc:
-            raise IOError('unable to delete %s: %s' % (tiddler.title, exc))
+            raise IOError("unable to delete %s: %s" % (tiddler.title, exc))
 
     def tiddler_get(self, tiddler):
         """
@@ -188,7 +205,7 @@ class Store(StorageInterface):
             # read in the desired tiddler
             tiddler = self._read_tiddler_revision(tiddler)
             # now make another tiddler to get created time
-            first_rev = Tiddler(tiddler.title)
+            first_rev = TiddlerEntity(tiddler.title)
             first_rev.bag = tiddler.bag
             first_rev = self._read_tiddler_revision(first_rev, index=-1)
             # set created on new tiddler from modified on first_rev
@@ -197,8 +214,7 @@ class Store(StorageInterface):
             tiddler.creator = first_rev.modifier
             return tiddler
         except IOError as exc:
-            raise NoTiddlerError('no tiddler for %s: %s' %
-                    (tiddler.title, exc))
+            raise NoTiddlerError("no tiddler for %s: %s" % (tiddler.title, exc))
 
     def tiddler_put(self, tiddler):
         """
@@ -212,7 +228,7 @@ class Store(StorageInterface):
             try:
                 os.mkdir(tiddler_base_filename)
             except OSError as exc:
-                raise NoTiddlerError('unable to put tiddler: %s' % exc)
+                raise NoTiddlerError("unable to put tiddler: %s" % exc)
 
         locked = 0
         lock_attempts = 0
@@ -224,7 +240,7 @@ class Store(StorageInterface):
             except LockError as exc:
                 if lock_attempts > 4:
                     raise StoreLockError(exc)
-                time.sleep(.1)
+                time.sleep(0.1)
 
         # Protect against incoming tiddlers that have revision
         # set. Since we are putting a new one, we want the system
@@ -233,8 +249,9 @@ class Store(StorageInterface):
         revision = self._tiddler_revision_filename(tiddler) + 1
         tiddler_filename = self._tiddler_full_filename(tiddler, revision)
 
-        representation = self.serializer.serialization.tiddler_as(tiddler,
-                omit_empty=True, omit_members=['creator'])
+        representation = self.serializer.serialization.tiddler_as(
+            tiddler, omit_empty=True, omit_members=["creator"]
+        )
         write_utf8_file(tiddler_filename, representation)
         write_unlock(tiddler_base_filename)
 
@@ -248,12 +265,12 @@ class Store(StorageInterface):
         try:
             user_path = self._user_path(user)
             if not os.path.exists(user_path):
-                raise NoUserError('%s not present' % user_path)
+                raise NoUserError("%s not present" % user_path)
             os.unlink(user_path)
         except NoUserError:
             raise
         except Exception as exc:
-            raise IOError('unable to delete %s: %s' % (user.usersign, exc))
+            raise IOError("unable to delete %s: %s" % (user.usersign, exc))
 
     def user_get(self, user):
         """
@@ -265,16 +282,15 @@ class Store(StorageInterface):
             user_info = read_utf8_file(user_path)
             user_data = simplejson.loads(user_info)
             for key, value in user_data.items():
-                if key == 'roles':
+                if key == "roles":
                     user.roles = set(value)
                     continue
-                if key == 'password':
-                    key = '_password'
+                if key == "password":
+                    key = "_password"
                 user.__setattr__(key, value)
             return user
         except IOError as exc:
-            raise NoUserError('unable to get user %s: %s' %
-                    (user.usersign, exc))
+            raise NoUserError("unable to get user %s: %s" % (user.usersign, exc))
 
     def user_put(self, user):
         """
@@ -282,13 +298,13 @@ class Store(StorageInterface):
         """
         user_path = self._user_path(user)
         user_dict = {}
-        for key in ['usersign', 'note', '_password', 'roles']:
+        for key in ["usersign", "note", "_password", "roles"]:
             value = user.__getattribute__(key)
-            if key == 'roles':
+            if key == "roles":
                 user_dict[key] = list(value)
                 continue
-            if key == '_password':
-                key = 'password'
+            if key == "_password":
+                key = "password"
             user_dict[key] = value
         user_info = simplejson.dumps(user_dict, indent=0)
         write_utf8_file(user_path, user_info)
@@ -298,10 +314,10 @@ class Store(StorageInterface):
         List all the :py:class:`recipes <tiddlyweb.model.recipe.Recipe>`
         in the store.
         """
-        path = os.path.join(self._store_root(), 'recipes')
+        path = os.path.join(self._store_root(), "recipes")
         recipes = self._files_in_dir(path)
 
-        return (Recipe(unquote(recipe)) for recipe in recipes)
+        return (RecipeEntity(unquote(recipe)) for recipe in recipes)
 
     def list_bags(self):
         """
@@ -310,7 +326,7 @@ class Store(StorageInterface):
         """
         bags = self._bag_filenames()
 
-        return (Bag(unquote(bag)) for bag in bags)
+        return (BagEntity(unquote(bag)) for bag in bags)
 
     def list_bag_tiddlers(self, bag):
         """
@@ -320,14 +336,16 @@ class Store(StorageInterface):
         tiddlers_dir = self._tiddlers_dir(bag.name)
 
         try:
-            tiddlers = (filename for filename
-                    in self._files_in_dir(tiddlers_dir)
-                    if os.path.isdir(os.path.join(tiddlers_dir, filename)))
+            tiddlers = (
+                filename
+                for filename in self._files_in_dir(tiddlers_dir)
+                if os.path.isdir(os.path.join(tiddlers_dir, filename))
+            )
         except (IOError, OSError) as exc:
-            raise NoBagError('unable to list tiddlers in bag: %s' % exc)
+            raise NoBagError("unable to list tiddlers in bag: %s" % exc)
         for title in tiddlers:
             title = unquote(title)
-            tiddler = Tiddler(title, bag.name)
+            tiddler = TiddlerEntity(title, bag.name)
             yield tiddler
 
     def list_users(self):
@@ -335,10 +353,10 @@ class Store(StorageInterface):
         List all the :py:class:`users <tiddlyweb.model.user.User>`
         in the store.
         """
-        path = os.path.join(self._store_root(), 'users')
+        path = os.path.join(self._store_root(), "users")
         users = self._files_in_dir(path)
 
-        return (User(unquote(user)) for user in users)
+        return (UserEntity(unquote(user)) for user in users)
 
     def list_tiddler_revisions(self, tiddler):
         """
@@ -348,11 +366,10 @@ class Store(StorageInterface):
         tiddler_base_filename = self._tiddler_base_filename(tiddler)
         try:
             revisions = sorted(
-                    int(x) for x in
-                    self._numeric_files_in_dir(tiddler_base_filename))
+                int(x) for x in self._numeric_files_in_dir(tiddler_base_filename)
+            )
         except OSError as exc:
-            raise NoTiddlerError('unable to list revisions in tiddler: %s'
-                    % exc)
+            raise NoTiddlerError("unable to list revisions in tiddler: %s" % exc)
         revisions.reverse()
         return revisions
 
@@ -372,7 +389,7 @@ class Store(StorageInterface):
             tiddler_dir = self._tiddlers_dir(bagname)
             tiddler_files = self._files_in_dir(tiddler_dir)
             for tiddler_name in tiddler_files:
-                tiddler = Tiddler(title=unquote(tiddler_name), bag=bagname)
+                tiddler = TiddlerEntity(title=unquote(tiddler_name), bag=bagname)
                 try:
                     revision_id = self.list_tiddler_revisions(tiddler)[0]
                     if query in tiddler.title.lower():
@@ -380,21 +397,26 @@ class Store(StorageInterface):
                         continue
                     with codecs.open(
                         self._tiddler_full_filename(tiddler, revision_id),
-                            encoding='utf-8') as tiddler_file:
+                        encoding="utf-8",
+                    ) as tiddler_file:
                         for line in tiddler_file:
                             if query in line.lower():
                                 yield tiddler
                                 break
                 except (OSError, NoTiddlerError) as exc:
-                    LOGGER.warn('malformed tiddler during search: %s:%s, %s',
-                            bagname, tiddler_name, exc)
+                    LOGGER.warn(
+                        "malformed tiddler during search: %s:%s, %s",
+                        bagname,
+                        tiddler_name,
+                        exc,
+                    )
         return
 
     def _bag_filenames(self):
         """
         List the filenames that are bags.
         """
-        path = os.path.join(self._store_root(), 'bags')
+        path = os.path.join(self._store_root(), "bags")
         return self._files_in_dir(path)
 
     def _bag_path(self, bag_name):
@@ -402,10 +424,9 @@ class Store(StorageInterface):
         Return a string that is the path to a bag.
         """
         try:
-            return os.path.join(self._store_root(), 'bags',
-                    _encode_filename(bag_name))
+            return os.path.join(self._store_root(), "bags", _encode_filename(bag_name))
         except (AttributeError, StoreEncodingError) as exc:
-            raise NoBagError('No bag name: %s' % exc)
+            raise NoBagError("No bag name: %s" % exc)
 
     def _files_in_dir(self, path):
         """
@@ -434,10 +455,8 @@ class Store(StorageInterface):
         """
         Read a specific revision of a tiddler from disk.
         """
-        tiddler_revision = self._tiddler_revision_filename(tiddler,
-                index=index)
-        tiddler_filename = self._tiddler_full_filename(tiddler,
-                tiddler_revision)
+        tiddler_revision = self._tiddler_revision_filename(tiddler, index=index)
+        tiddler_filename = self._tiddler_full_filename(tiddler, tiddler_revision)
         tiddler = self._read_tiddler_file(tiddler, tiddler_filename)
         tiddler.revision = tiddler_revision
         return tiddler
@@ -446,9 +465,9 @@ class Store(StorageInterface):
         """
         Read and return the description of a bag.
         """
-        desc_filename = os.path.join(bag_path, 'description')
+        desc_filename = os.path.join(bag_path, "description")
         if not os.path.exists(desc_filename):
-            return ''
+            return ""
         desc = read_utf8_file(desc_filename)
         return desc
 
@@ -457,10 +476,10 @@ class Store(StorageInterface):
         Read and return a bag's policy file,
         return the Policy object.
         """
-        policy_filename = os.path.join(bag_path, 'policy')
+        policy_filename = os.path.join(bag_path, "policy")
         policy = read_utf8_file(policy_filename)
         policy_data = simplejson.loads(policy)
-        policy = Policy()
+        policy = PolicyEntity()
         for key, value in policy_data.items():
             policy.__setattr__(key, value)
         return policy
@@ -469,8 +488,9 @@ class Store(StorageInterface):
         """
         Return a string representing the pathname of a recipe.
         """
-        return os.path.join(self._store_root(), 'recipes',
-                _encode_filename(recipe.name))
+        return os.path.join(
+            self._store_root(), "recipes", _encode_filename(recipe.name)
+        )
 
     def _store_root(self):
         """
@@ -489,7 +509,7 @@ class Store(StorageInterface):
         store_dir = self._tiddlers_dir(bag_name)
 
         if not os.path.exists(store_dir):
-            raise NoBagError('%s does not exist' % store_dir)
+            raise NoBagError("%s does not exist" % store_dir)
 
         try:
             return os.path.join(store_dir, _encode_filename(tiddler.title))
@@ -500,15 +520,18 @@ class Store(StorageInterface):
         """
         Return the full path to the respective tiddler file.
         """
-        return os.path.join(self._tiddlers_dir(tiddler.bag),
-            _encode_filename(tiddler.title), str(revision))
+        return os.path.join(
+            self._tiddlers_dir(tiddler.bag),
+            _encode_filename(tiddler.title),
+            str(revision),
+        )
 
     def _tiddlers_dir(self, bag_name):
         """
         Return the string that is the pathname of the
         tiddlers directory in a bag.
         """
-        return os.path.join(self._bag_path(bag_name), 'tiddlers')
+        return os.path.join(self._bag_path(bag_name), "tiddlers")
 
     def _tiddler_revision_filename(self, tiddler, index=0):
         """
@@ -526,7 +549,7 @@ class Store(StorageInterface):
         try:
             revision = int(revision)
         except ValueError:
-            raise NoTiddlerError('%s is not a valid revision id' % revision)
+            raise NoTiddlerError("%s is not a valid revision id" % revision)
 
         return revision
 
@@ -534,14 +557,15 @@ class Store(StorageInterface):
         """
         Return the pathname for a user in the store.
         """
-        return os.path.join(self._store_root(), 'users',
-                _encode_filename(user.usersign))
+        return os.path.join(
+            self._store_root(), "users", _encode_filename(user.usersign)
+        )
 
     def _write_bag_description(self, desc, bag_path):
         """
         Write the description of a bag to disk.
         """
-        desc_filename = os.path.join(bag_path, 'description')
+        desc_filename = os.path.join(bag_path, "description")
         write_utf8_file(desc_filename, desc)
 
     def _write_policy(self, policy, bag_path):
@@ -549,10 +573,10 @@ class Store(StorageInterface):
         Write the policy of a bad to disk.
         """
         policy_dict = {}
-        for key in Policy.attributes:
+        for key in PolicyEntity.attributes:
             policy_dict[key] = policy.__getattribute__(key)
         policy_string = simplejson.dumps(policy_dict)
-        policy_filename = os.path.join(bag_path, 'policy')
+        policy_filename = os.path.join(bag_path, "policy")
         write_utf8_file(policy_filename, policy_string)
 
 
@@ -564,6 +588,6 @@ def _encode_filename(filename):
     Also check for no ../ in filenames.
     """
 
-    if not filename or '../' in filename:
-        raise StoreEncodingError('invalid name for entity')
-    return quote(filename.encode('utf-8'), safe=".!~*'()")
+    if not filename or "../" in filename:
+        raise StoreEncodingError("invalid name for entity")
+    return quote(filename.encode("utf-8"), safe=".!~*'()")
