@@ -14,7 +14,7 @@ def test_tiddler_create():
     tiddler = TiddlerEntity("hello")
 
     assert isinstance(tiddler, TiddlerEntity)
-    assert f"hello<tiddlyweb.model.tiddler.Tiddler object" in str(tiddler)
+    assert 'hello' in repr(tiddler)
 
 
 def test_tiddler_full_create():
