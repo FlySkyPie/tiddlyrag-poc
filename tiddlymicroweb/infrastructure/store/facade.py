@@ -56,10 +56,16 @@ class StoreFacade(StoreInterface, StoreFacadeInterface):
         """
         if isinstance(thing, BagModel):
             thing = self.store.bag_get(thing)
+            thing.store = self
+            return thing
         if isinstance(thing, TiddlerModel):
             thing = self.store.tiddler_get(thing)
+            thing.store = self
+            return thing
         if isinstance(thing, RecipeModel):
             thing = self.store.recipe_get(thing)
+            thing.store = self
+            return thing
 
         raise AttributeError(
             f"storage does not implement for unexpected type: {type(thing).__name__}"
