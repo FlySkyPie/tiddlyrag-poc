@@ -1,4 +1,3 @@
-import codecs
 import logging
 import os
 import simplejson
@@ -18,7 +17,6 @@ from ...store.errors import (
     NoRecipeError,
     NoTiddlerError,
     NoUserError,
-    StoreLockError,
     StoreEncodingError,
 )
 
@@ -56,7 +54,7 @@ class MemTextStoreHelper(StorageInterface):
             for name in ["bags", "recipes", "users"]:
                 path = os.path.join(self._store_root(), name)
                 if not self.mem_fs.exists(path):
-                    self.mem_fs.mkdir(path)
+                    self.mem_fs.makedirs(path)
 
     def recipe_delete(self, recipe):
         """
@@ -136,10 +134,10 @@ class MemTextStoreHelper(StorageInterface):
         tiddlers_dir = self._tiddlers_dir(bag.name)
 
         if not self.mem_fs.exists(bag_path):
-            self.mem_fs.mkdir(bag_path)
+            self.mem_fs.makedirs(bag_path)
 
         if not self.mem_fs.exists(tiddlers_dir):
-            self.mem_fs.mkdir(tiddlers_dir)
+            self.mem_fs.makedirs(tiddlers_dir)
 
         self._write_bag_description(bag.desc, bag_path)
         self._write_policy(bag.policy, bag_path)
@@ -180,7 +178,7 @@ class MemTextStoreHelper(StorageInterface):
         tiddler_base_filename = self._tiddler_base_filename(tiddler)
         if not self.mem_fs.exists(tiddler_base_filename):
             try:
-                self.mem_fs.mkdir(tiddler_base_filename)
+                self.mem_fs.makedirs(tiddler_base_filename)
             except Exception as exc:
                 raise NoTiddlerError(f"unable to put tiddler: {exc}")
 
