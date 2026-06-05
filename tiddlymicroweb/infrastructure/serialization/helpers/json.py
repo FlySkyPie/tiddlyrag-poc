@@ -7,14 +7,17 @@ import simplejson
 
 from base64 import b64encode, b64decode
 
-from tiddlyweb.serializer import (TiddlerFormatError, BagFormatError,
-        RecipeFormatError)
-from tiddlyweb.serializations import SerializationInterface
-from tiddlyweb.model.bag import Bag
-from tiddlyweb.model.policy import Policy
+from tiddlymicroweb.domain.serialization.protocols.serialization import (
+    SerializationInterface,
+)
+
+from ..errors import TiddlerFormatError, BagFormatError, RecipeFormatError
+
+from ...bag.entity import BagEntity
+from ...policy.entity import PolicyEntity
 from tiddlyweb.util import binary_tiddler, renderable
 from tiddlyweb.wikitext import render_wikitext
-from tiddlyweb.store import StoreError
+from ...store.errors import StoreError
 from tiddlyweb.web.util import tiddler_url
 
 
@@ -22,6 +25,11 @@ class JsonSerialization(SerializationInterface):
     """
     Turn entities and collections thereof to and from ``JSON``.
     """
+
+    def __init__(self, environ=None):
+        if environ is None:
+            environ = {}
+        self.environ = environ
 
     def list_recipes(self, recipes):
         """
@@ -50,17 +58,18 @@ class JsonSerialization(SerializationInterface):
         :py:mod:`rendering <tiddlyweb.wikitext>` of the ``text``
         of each tiddler in the output, if the tiddler is renderable.
         """
-        query = self.environ.get('tiddlyweb.query', {})
+        query = self.environ.get("tiddlyweb.query", {})
         fat = 0
         render = 0
         try:
-            fat = int(query.get('fat', [fat])[0])
-            render = int(query.get('render', [render])[0])
+            fat = int(query.get("fat", [fat])[0])
+            render = int(query.get("render", [render])[0])
         except ValueError:
             pass
 
-        return simplejson.dumps([self._tiddler_dict(tiddler, fat, render) for
-            tiddler in tiddlers])
+        return simplejson.dumps(
+            [self._tiddler_dict(tiddler, fat, render) for tiddler in tiddlers]
+        )
 
     def recipe_as(self, recipe):
         """
@@ -68,10 +77,12 @@ class JsonSerialization(SerializationInterface):
         ``JSON`` dictionary. Includes the recipe's :py:class:`policy
         <tiddlyweb.model.policy.Policy>`.
         """
-        policy_dict = dict([(key, getattr(recipe.policy, key)) for
-                key in Policy.attributes])
-        return simplejson.dumps(dict(desc=recipe.desc, policy=policy_dict,
-            recipe=recipe.get_recipe()))
+        policy_dict = dict(
+            [(key, getattr(recipe.policy, key)) for key in Policy.attributes]
+        )
+        return simplejson.dumps(
+            dict(desc=recipe.desc, policy=policy_dict, recipe=recipe.get_recipe())
+        )
 
     def as_recipe(self, recipe, input_string):
         """
@@ -83,13 +94,13 @@ class JsonSerialization(SerializationInterface):
             info = simplejson.loads(input_string)
         except simplejson.JSONDecodeError as exc:
             raise RecipeFormatError(
-                    'unable to make json into recipe: %s, %s'
-                    % (recipe.name, exc))
-        recipe.set_recipe(info.get('recipe', []))
-        recipe.desc = info.get('desc', u'')
-        if info.get('policy', {}):
-            recipe.policy = Policy()
-            for key, value in info['policy'].items():
+                "unable to make json into recipe: %s, %s" % (recipe.name, exc)
+            )
+        recipe.set_recipe(info.get("recipe", []))
+        recipe.desc = info.get("desc", "")
+        if info.get("policy", {}):
+            recipe.policy = PolicyEntity()
+            for key, value in info["policy"].items():
                 recipe.policy.__setattr__(key, value)
         return recipe
 
@@ -99,8 +110,9 @@ class JsonSerialization(SerializationInterface):
         ``JSON`` dictionary. Includes the bag's :py:class:`policy
         <tiddlyweb.model.policy.Policy>`.
         """
-        policy_dict = dict([(key, getattr(bag.policy, key)) for
-                key in Policy.attributes])
+        policy_dict = dict(
+            [(key, getattr(bag.policy, key)) for key in PolicyEntity.attributes]
+        )
         info = dict(policy=policy_dict, desc=bag.desc)
         return simplejson.dumps(info)
 
@@ -114,14 +126,14 @@ class JsonSerialization(SerializationInterface):
             info = simplejson.loads(input_string)
         except simplejson.JSONDecodeError as exc:
             raise BagFormatError(
-                    'unable to make json into bag: %s, %s'
-                    % (bag.name, exc))
+                "unable to make json into bag: %s, %s" % (bag.name, exc)
+            )
 
-        if info.get('policy', {}):
+        if info.get("policy", {}):
             bag.policy = Policy()
-            for key, value in info['policy'].items():
+            for key, value in info["policy"].items():
                 bag.policy.__setattr__(key, value)
-        bag.desc = info.get('desc', u'')
+        bag.desc = info.get("desc", "")
         return bag
 
     def tiddler_as(self, tiddler):
@@ -136,12 +148,12 @@ class JsonSerialization(SerializationInterface):
         :py:mod:`rendering <tiddlyweb.wikitext>` of the ``text``
         of the tiddler in the output, if the tiddler is renderable.
         """
-        query = self.environ.get('tiddlyweb.query', {})
+        query = self.environ.get("tiddlyweb.query", {})
         fat = 1
         render = 0
         try:
-            fat = int(query.get('fat', [fat])[0])
-            render = int(query.get('render', [render])[0])
+            fat = int(query.get("fat", [fat])[0])
+            render = int(query.get("render", [render])[0])
         except ValueError:
             pass
 
@@ -158,10 +170,17 @@ class JsonSerialization(SerializationInterface):
             dict_from_input = simplejson.loads(input_string)
         except simplejson.JSONDecodeError as exc:
             raise TiddlerFormatError(
-                    'unable to make json into tiddler: %s, %s'
-                    % (tiddler.title, exc))
-        accepted_keys = ['created', 'modified', 'modifier', 'tags', 'fields',
-                'text', 'type']
+                "unable to make json into tiddler: %s, %s" % (tiddler.title, exc)
+            )
+        accepted_keys = [
+            "created",
+            "modified",
+            "modifier",
+            "tags",
+            "fields",
+            "text",
+            "type",
+        ]
         for key, value in dict_from_input.items():
             if value is not None and key in accepted_keys:
                 setattr(tiddler, key, value)
@@ -170,8 +189,9 @@ class JsonSerialization(SerializationInterface):
                 tiddler.text = b64decode(tiddler.text)
             except (TypeError, ValueError) as exc:
                 raise TiddlerFormatError(
-                        'unable to decode expected base64 input in %s: %s'
-                        % (tiddler.title, exc))
+                    "unable to decode expected base64 input in %s: %s"
+                    % (tiddler.title, exc)
+                )
         return tiddler
 
     def _tiddler_dict(self, tiddler, fat=False, render=False):
@@ -179,24 +199,25 @@ class JsonSerialization(SerializationInterface):
         Select fields from a tiddler to create
         a dictonary.
         """
-        unwanted_keys = ['text', 'store']
-        wanted_keys = [attribute for attribute in tiddler.slots if
-                attribute not in unwanted_keys]
+        unwanted_keys = ["text", "store"]
+        wanted_keys = [
+            attribute for attribute in tiddler.slots if attribute not in unwanted_keys
+        ]
         wanted_info = {}
         for attribute in wanted_keys:
             wanted_info[attribute] = getattr(tiddler, attribute, None)
-        wanted_info['permissions'] = self._tiddler_permissions(tiddler)
-        wanted_info['uri'] = tiddler_url(self.environ, tiddler)
+        wanted_info["permissions"] = self._tiddler_permissions(tiddler)
+        wanted_info["uri"] = tiddler_url(self.environ, tiddler)
         if fat:
             if tiddler.text:
                 if binary_tiddler(tiddler):
-                    wanted_info['text'] = b64encode(tiddler.text)
+                    wanted_info["text"] = b64encode(tiddler.text)
                 else:
-                    wanted_info['text'] = tiddler.text
+                    wanted_info["text"] = tiddler.text
             else:
-                wanted_info['text'] = ''
+                wanted_info["text"] = ""
         if render and renderable(tiddler, self.environ):
-            wanted_info['render'] = render_wikitext(tiddler, self.environ)
+            wanted_info["render"] = render_wikitext(tiddler, self.environ)
         return wanted_info
 
     def _tiddler_permissions(self, tiddler):
@@ -211,21 +232,20 @@ class JsonSerialization(SerializationInterface):
             this tiddler.
             """
             perms = []
-            if 'tiddlyweb.usersign' in environ:
+            if "tiddlyweb.usersign" in environ:
                 store = tiddler.store
                 if store:
                     try:
-                        bag = Bag(tiddler.bag)
+                        bag = BagEntity(tiddler.bag)
                         bag = store.get(bag)
-                        perms = bag.policy.user_perms(
-                                environ['tiddlyweb.usersign'])
+                        perms = bag.policy.user_perms(environ["tiddlyweb.usersign"])
                     except StoreError:
                         pass
             return perms
 
         perms = []
         bag_name = tiddler.bag
-        if hasattr(self, '_bag_perms_cache'):
+        if hasattr(self, "_bag_perms_cache"):
             if bag_name in self._bag_perms_cache:
                 perms = self._bag_perms_cache[bag_name]
             else:

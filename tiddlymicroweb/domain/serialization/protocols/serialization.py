@@ -97,7 +97,7 @@ class SerializationInterface(Protocol):
         raise NotImplementedError
 
     @abstractmethod
-    def list_tiddlers(self, bag):
+    def list_tiddlers(self, tiddlers):
         """
         Provided a :py:class:`bag <tiddlyweb.model.bag.Bag>`, output the
         associated :py:class:`tiddlers <tiddlyweb.model.tiddler.Tiddler>`.

@@ -22,6 +22,9 @@ class PolicyEntity(PolicyModel, PolicyOperations):
     Inherits from PolicyModel (data attributes) and PolicyOperations (methods).
     """
 
+    attributes = [u'read', u'write', u'create', u'delete', u'manage',
+            u'accept', u'owner']
+
     def allows(self, usersign: dict, constraint: str) -> bool:
         """
         Is the user encapsulated by the ``usersign`` dict allowed to

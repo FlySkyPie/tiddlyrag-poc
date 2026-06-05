@@ -55,7 +55,10 @@ class HtmlSerialization(SerializationInterface):
     """
 
     def __init__(self, environ=None):
-        SerializationInterface.__init__(self, environ)
+        if environ is None:
+            environ = {}
+        self.environ = environ
+        
         self.environ['tiddlyweb.title'] = ''
         self.environ['tiddlyweb.links'] = []
 

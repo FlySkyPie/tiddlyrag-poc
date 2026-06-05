@@ -25,6 +25,11 @@ class TextSerialization(SerializationInterface):
     :py:class:`Store <tiddlyweb.store.Store>`.
     """
 
+    def __init__(self, environ=None):
+        if environ is None:
+            environ = {}
+        self.environ = environ
+
     tiddler_members = [field for field in Tiddler.data_members if field not in
             ['title', 'text', 'fields']]
 
