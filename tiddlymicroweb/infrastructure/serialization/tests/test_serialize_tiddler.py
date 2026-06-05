@@ -3,13 +3,20 @@ Test turning a tiddler into other forms.
 """
 
 from base64 import b64encode
+from unittest.mock import MagicMock
 import simplejson
 import pytest
 
 from ...tiddler.entity import TiddlerEntity
-# TODO replace Serializer with SerializationFacade
-from tiddlyweb.serializer import Serializer
+from ..facade import SerializationFacade
+from ..helpers.html import HtmlSerialization
+from ..helpers.json import JsonSerialization
+from ..helpers.text import TextSerialization
 from ..errors import TiddlerFormatError
+from ...wikitext.facade import WikitextFacade
+from ...wikitext.helpers.raw import WikitextHelper
+from tiddlymicroweb.domain.protocols.url_helper import UrlHelperInterface
+from tiddlymicroweb.domain.protocols.specialbag import SpecialBagInterface
 
 
 EXPECTED_STRING = """creator: test@example.com
@@ -74,6 +81,9 @@ new_config = {
 }
 
 
+config = new_config
+
+
 @pytest.fixture
 def base_tiddler():
     """Provides a basic populated Tiddler instance."""
@@ -87,7 +97,9 @@ def base_tiddler():
 
 
 def test_generated_txt_string(base_tiddler):
-    serializer = Serializer('text')
+    specialbag_mock = MagicMock(spec=SpecialBagInterface)
+    helper = TextSerialization(specialbag_mock)
+    serializer = SerializationFacade(helper)
     serializer.object = base_tiddler
     string = serializer.to_string()
 
@@ -96,7 +108,9 @@ def test_generated_txt_string(base_tiddler):
 
 
 def test_bad_string_raises():
-    serializer = Serializer('text')
+    specialbag_mock = MagicMock(spec=SpecialBagInterface)
+    helper = TextSerialization(specialbag_mock)
+    serializer = SerializationFacade(helper)
     serializer.object = TiddlerEntity('foobar')
 
     with pytest.raises(TiddlerFormatError):
@@ -104,7 +118,11 @@ def test_bad_string_raises():
 
 
 def test_generated_json_string(base_tiddler):
-    serializer = Serializer('json', environ={'tiddlyweb.config': config})
+    wikitext = WikitextFacade(WikitextHelper())
+    url_helper = MagicMock(spec=UrlHelperInterface)
+    url_helper.tiddler_url.return_value = 'http://0.0.0.0:8080/bags/snoop/tiddlers/test%20tiddler'
+    helper = JsonSerialization(wikitext, url_helper, environ={'tiddlyweb.config': config})
+    serializer = SerializationFacade(helper)
     serializer.object = base_tiddler
     string = serializer.to_string()
 
@@ -122,7 +140,10 @@ def test_generated_json_string(base_tiddler):
 
 
 def test_tiddler_from_json():
-    serializer = Serializer('json')
+    wikitext = WikitextFacade(WikitextHelper())
+    url_helper = MagicMock(spec=UrlHelperInterface)
+    helper = JsonSerialization(wikitext, url_helper)
+    serializer = SerializationFacade(helper)
     serializer.object = TiddlerEntity('test tiddler')
     serializer.from_string(EXPECTED_JSON_STRING)
 
@@ -135,7 +156,10 @@ def test_tiddler_html_encode():
     tiddler.bag = 'foo'
     tiddler.text = '"Hello." I\'m > than 5 & < you.'
     
-    serializer = Serializer('html')
+    wikitext = WikitextFacade(WikitextHelper())
+    url_helper = MagicMock(spec=UrlHelperInterface)
+    helper = HtmlSerialization(wikitext, url_helper)
+    serializer = SerializationFacade(helper)
     serializer.object = tiddler
     string = serializer.to_string()
 
@@ -150,7 +174,10 @@ def test_html_attribute_escape():
     tiddler.fields["custom"] = "lorem 'ipsum' dolor \"sit\" amet"
     tiddler.text = ''
     
-    serializer = Serializer('html')
+    wikitext = WikitextFacade(WikitextHelper())
+    url_helper = MagicMock(spec=UrlHelperInterface)
+    helper = HtmlSerialization(wikitext, url_helper)
+    serializer = SerializationFacade(helper)
     serializer.object = tiddler
     string = serializer.to_string()
 
@@ -166,7 +193,10 @@ def test_tiddler_json_base64(tmp_path):
     bininfo = b"fake_png_bytes_here"
     image_file.write_bytes(bininfo)
 
-    serializer = Serializer('json', environ={'tiddlyweb.config': config})
+    wikitext = WikitextFacade(WikitextHelper())
+    url_helper = MagicMock(spec=UrlHelperInterface)
+    helper = JsonSerialization(wikitext, url_helper, environ={'tiddlyweb.config': config})
+    serializer = SerializationFacade(helper)
     tiddler = TiddlerEntity('binarytiddler')
     tiddler.bag = 'foo'
     tiddler.text = image_file.read_bytes()
@@ -189,10 +219,14 @@ def test_tiddler_json_base64(tmp_path):
 
 
 def test_tiddler_json_render():
-    serializer = Serializer('json', environ={
-        'tiddlyweb.query': {'render': [1]}, 
+    environ = {
+        'tiddlyweb.query': {'render': [1]},
         'tiddlyweb.config': config
-    })
+    }
+    wikitext = WikitextFacade(WikitextHelper())
+    url_helper = MagicMock(spec=UrlHelperInterface)
+    helper = JsonSerialization(wikitext, url_helper, environ=environ)
+    serializer = SerializationFacade(helper)
     tiddler = TiddlerEntity('htmltest')
     tiddler.text = '!Hi\n//you//'
     tiddler.bag = 'snoop'
@@ -206,10 +240,14 @@ def test_tiddler_json_render():
 
 
 def test_tiddler_json_render_skinny():
-    serializer = Serializer('json', environ={
-        'tiddlyweb.query': {'render': ['1'], 'fat': ['0']}, 
+    environ = {
+        'tiddlyweb.query': {'render': ['1'], 'fat': ['0']},
         'tiddlyweb.config': config
-    })
+    }
+    wikitext = WikitextFacade(WikitextHelper())
+    url_helper = MagicMock(spec=UrlHelperInterface)
+    helper = JsonSerialization(wikitext, url_helper, environ=environ)
+    serializer = SerializationFacade(helper)
     tiddler = TiddlerEntity('htmltest')
     tiddler.bag = 'snoop'
     tiddler.text = '!Hi\n//you//'
@@ -224,7 +262,9 @@ def test_tiddler_json_render_skinny():
 
 
 def test_tiddler_no_text():
-    serializer = Serializer('text')
+    specialbag_mock = MagicMock(spec=SpecialBagInterface)
+    helper = TextSerialization(specialbag_mock)
+    serializer = SerializationFacade(helper)
     serializer.object = TiddlerEntity('hello')
     
     _, body = serializer.to_string().split('\n\n')
