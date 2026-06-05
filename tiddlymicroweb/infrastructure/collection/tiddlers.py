@@ -11,88 +11,15 @@ generate a hash suitable for use as an ETag.
 
 import logging
 
-from tiddlyweb.store import StoreError
-from tiddlyweb.util import sha
-
-from tiddlyweb.model.tiddler import Tiddler
+from ..store.errors import StoreError
+from ..tiddler.entity import TiddlerEntity
+from .collection import CollectionEntity
 
 
 LOGGER = logging.getLogger(__name__)
 
 
-class Collection(object):
-    """
-    Base class for all collections.
-
-    Can be used directly for general collections if required.
-
-    A collection acts as generator, yielding one of its contents when
-    iterated.
-    """
-
-    def __init__(self, title=''):
-        self._digest = sha()
-        self.modified = '0'
-        self.title = title
-        self.link = ''
-        self._container = []
-
-    def __contains__(self, item):
-        return item in self._container
-
-    def add(self, thing):
-        """
-        Add an item to the container, updating the digest and
-        modified information.
-        """
-        self._update_digest(thing)
-        self._container.append(thing)
-        try:
-            modified_string = str(thing.modified)
-            modified_string = modified_string.ljust(14, '0')
-            if modified_string > self.modified:
-                self.modified = modified_string
-        except AttributeError:
-            pass
-
-    def _update_digest(self, thing):
-        """
-        Update the digest with this thing.
-        """
-        self._digest.update(thing.encode('utf-8'))
-
-    def hexdigest(self):
-        """
-        Return the current hex representation of the hash digest of this
-        collection.
-        """
-        return self._digest.hexdigest()
-
-    def __iter__(self):
-        """
-        Generate the items in this container.
-        """
-        for thing in self._container:
-            yield thing
-
-
-class Container(Collection):
-    """
-    A collection of things which have a ``name`` attribute.
-
-    In TiddlyWeb this is for lists of :py:class:`bags
-    <tiddlyweb.model.bag.Bag>` and :py:class:`recipes
-    <tiddlyweb.model.recipe.Recipe>`.
-    """
-
-    def _update_digest(self, thing):
-        """
-        Update the digest with this thing's ``name``.
-        """
-        self._digest.update(thing.name.encode('utf-8'))
-
-
-class Tiddlers(Collection):
+class TiddlersEntity(CollectionEntity):
     """
     A Collection specifically for :py:class:`tiddlers
     <tiddlyweb.model.tiddler.Tiddler>`.
@@ -113,8 +40,8 @@ class Tiddlers(Collection):
     memory this can be more efficient.
     """
 
-    def __init__(self, title='', store=None, bag=None, recipe=None):
-        Collection.__init__(self, title)
+    def __init__(self, title="", store=None, bag=None, recipe=None):
+        super().__init__(title)
         self.is_revisions = False
         self.is_search = False
         self.bag = bag
@@ -133,12 +60,11 @@ class Tiddlers(Collection):
                 try:
                     tiddler = self.store.get(tiddler)
                 except StoreError as exc:
-                    LOGGER.debug('missed tiddler in collection: %s, %s',
-                            tiddler, exc)
+                    LOGGER.debug("missed tiddler in collection: %s, %s", tiddler, exc)
                     continue
             yield tiddler
 
-    def add(self, tiddler):
+    def add(self, thing):
         """
         Add a reference to the :py:class:`tiddler
         <tiddlyweb.model.tiddler.Tiddler>` to the container, updating the
@@ -146,17 +72,19 @@ class Tiddlers(Collection):
         deleted, resulting in a :py:class:`StoreError
         <tiddlyweb.store.StoreError>`, don't add it.
         """
+        tiddler = thing
         if not tiddler.store and self.store:
             try:
                 tiddler = self.store.get(tiddler)
             except StoreError as exc:
                 LOGGER.debug(
-                        'tried to add missing tiddler to collection: %s, %s',
-                        tiddler, exc)
+                    "tried to add missing tiddler to collection: %s, %s", tiddler, exc
+                )
                 return
-            if not self.store.environ['tiddlyweb.config'].get(
-                    'collections.use_memory', False):
-                reference = Tiddler(tiddler.title, tiddler.bag)
+            if not self.store.environ["tiddlyweb.config"].get(
+                "collections.use_memory", False
+            ):
+                reference = TiddlerEntity(tiddler.title, tiddler.bag)
                 if tiddler.revision:
                     reference.revision = tiddler.revision
                 if tiddler.recipe:
@@ -168,17 +96,18 @@ class Tiddlers(Collection):
             self._container.append(tiddler)
         self._update_digest(tiddler)
         modified_string = str(tiddler.modified)
-        modified_string = modified_string.ljust(14, '0')
+        modified_string = modified_string.ljust(14, "0")
         if modified_string > self.modified:
             self.modified = modified_string
 
-    def _update_digest(self, tiddler):
+    def _update_digest(self, thing):
         """
         Update the digest with information from this tiddler.
         """
+        tiddler = thing
         try:
-            self._digest.update(tiddler.bag.encode('utf-8'))
+            self._digest.update(tiddler.bag.encode("utf-8"))
         except AttributeError:
             pass
-        self._digest.update(tiddler.title.encode('utf-8'))
-        self._digest.update(str(tiddler.revision).encode('utf-8'))
+        self._digest.update(tiddler.title.encode("utf-8"))
+        self._digest.update(str(tiddler.revision).encode("utf-8"))
