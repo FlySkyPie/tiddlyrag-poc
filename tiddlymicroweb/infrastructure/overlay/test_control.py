@@ -11,6 +11,8 @@ from tiddlymicroweb.domain.protocols.specialbag import SpecialBagInterface
 from tiddlymicroweb.domain.filters.select import SelectFilter
 from tiddlymicroweb.domain.filters.sort import SortFilter
 from tiddlymicroweb.domain.filters.facade import FilterFacade
+from tiddlymicroweb.domain.protocols.indexer import IndexerProtocol
+from tiddlymicroweb.domain.filters.facade import FilterIndexRefused
 
 from ..bag.entity import BagEntity
 from ..recipe.entity import RecipeEntity
@@ -112,8 +114,22 @@ def test_index_query_in_recipe(test_env):
     recipe.store = store
 
     tiddler = TiddlerEntity("swell")
-    with pytest.raises(ImportError):
+    with pytest.raises(Exception):
         resolver.determine_bag_from_recipe(recipe, tiddler, environ)
+
+    class StubIndexer(IndexerProtocol):
+        def __init__(self, store: StoreFacade) -> None:
+            super().__init__()
+            self.store = store
+
+        def index_query(self, environ, **kwords):
+            bag_name, tiddler_title = kwords["id"].split(":", 1)
+            if bag_name == "fwoop":
+                if tiddler_title == "swell":
+                    yield self.store.get(TiddlerEntity("swell", "fwoop"))
+            raise FilterIndexRefused("bad stuff")
+
+    resolver.indexer = StubIndexer(store)
 
     bag = resolver.determine_bag_from_recipe(recipe, tiddler, environ)
     assert bag.name == "fwoop"

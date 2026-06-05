@@ -10,6 +10,7 @@ These are primarily related to handling :py:class:`recipes
 import logging
 
 from tiddlymicroweb.domain.overlay.protocols import OverlayResolverInterface
+from tiddlymicroweb.domain.protocols.indexer import IndexerProtocol
 from tiddlymicroweb.domain.filters.facade import FilterFacade
 
 from ..bag.entity import BagEntity
@@ -22,6 +23,8 @@ LOGGER = logging.getLogger(__name__)
 
 
 class OverlayResolver(OverlayResolverInterface):
+    indexer: IndexerProtocol | None = None
+
     def __init__(self, filter_facade: FilterFacade) -> None:
         super().__init__()
         self.filter_facade = filter_facade
@@ -81,27 +84,20 @@ class OverlayResolver(OverlayResolverInterface):
         """
         store = recipe.store
         template = self.recipe_template(environ)
-        try:
-            indexer = environ.get("tiddlyweb.config", {}).get("indexer", None)
-            if indexer:
-                index_module = __import__(indexer, {}, {}, ["index_query"])
-            else:
-                index_module = None
-        except (AttributeError, KeyError):
-            index_module = None
+
+        if self.indexer is None:
+            raise Exception
 
         for bag, filter_string in reversed(recipe.get_recipe(template)):
             bag = self._look_for_tiddler_in_bag(
-                tiddler, bag, filter_string, environ, store, index_module
+                tiddler, bag, filter_string, environ, store
             )
             if bag:
                 return bag
 
         raise NoBagError("no suitable bag for %s" % tiddler.title)
 
-    def _look_for_tiddler_in_bag(
-        self, tiddler, bag, filter_string, environ, store, index_module
-    ):
+    def _look_for_tiddler_in_bag(self, tiddler, bag, filter_string, environ, store):
         """
         Look up the indicated tiddler in a bag, filtered by filter_string.
         """
@@ -114,9 +110,12 @@ class OverlayResolver(OverlayResolverInterface):
             """
             Try looking in an available index to see if the tiddler exists.
             """
+            if self.indexer is None:
+                raise Exception
+
             kwords = {"id": "%s:%s" % (bag.name, tiddler.title)}
             try:
-                tiddlers = index_module.index_query(environ, **kwords)
+                tiddlers = self.indexer.index_query(environ, **kwords)
                 if list(tiddlers):
                     LOGGER.debug(
                         "satisfied recipe bag query via filter index: %s:%s",
@@ -139,7 +138,7 @@ class OverlayResolver(OverlayResolverInterface):
                     return bag
             return None
 
-        if not filter_string and index_module:
+        if not filter_string and self.indexer:
             try:
                 found_bag = _query_index(bag)
             except FilterIndexRefused:
