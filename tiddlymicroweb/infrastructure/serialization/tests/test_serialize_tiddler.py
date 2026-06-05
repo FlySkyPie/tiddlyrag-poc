@@ -6,11 +6,9 @@ from base64 import b64encode
 import simplejson
 import pytest
 
-from tiddlyweb.model.tiddler import Tiddler
 from ...tiddler.entity import TiddlerEntity
 from tiddlyweb.serializer import Serializer
 from ..errors import TiddlerFormatError
-from tiddlyweb.config import config
 
 
 EXPECTED_STRING = """creator: test@example.com
@@ -35,6 +33,44 @@ EXPECTED_JSON_STRING = (
     '{"created": "", "text": "Hello, I\'m the content.", "modifier": '
     '"test@example.com", "modified": "200803030303", "tags": ["foobar", "foo bar"]}'
 )
+
+    new_config = {
+        "system_plugins": [],
+        "twanager_plugins": [],
+        "server_store": ["text", {"store_root": "store"}],
+        "server_request_filters": [],
+        "server_response_filters": [],
+        "server_host": {"scheme": "http", "host": "0.0.0.0", "port": "8080"},
+        "server_prefix": "",
+        "extension_types": {
+            "txt": "text/plain",
+            "html": "text/html",
+            "json": "application/vnd.tiddlyweb+json",
+        },
+        "serializers": {
+            "text/html": ["html", "text/html; charset=UTF-8"],
+            "text/plain": ["text", "text/plain; charset=UTF-8"],
+            "application/json": ["json", "application/json"],
+            "application/vnd.tiddlyweb+json": ["json", "application/json"],
+        },
+        "default_serializer": "text/html",
+        "extractors": ["http_basic", "simple_cookie"],
+        "auth_systems": ["cookie_form"],
+        "secret": "this should come from a file",
+        "urls_map": "tiddlyweb/urls.map",
+        "bag_create_policy": "",  # ANY (authenticated user)
+        # or ADMIN (role) or '' (all can create)
+        "recipe_create_policy": "",  # ANY or ADMIN or ''
+        "log_level": "INFO",
+        "log_file": "./tiddlyweb.log",
+        "css_uri": "",
+        "wikitext.default_renderer": "raw",
+        "wikitext.type_render_map": {},
+        "wsgi_server": "tiddlyweb.web.serve",
+        "root_dir": "",
+        "special_bag_detectors": [],
+        "collections.use_memory": False,
+    }
 
 
 @pytest.fixture
@@ -86,7 +122,7 @@ def test_generated_json_string(base_tiddler):
 
 def test_tiddler_from_json():
     serializer = Serializer('json')
-    serializer.object = Tiddler('test tiddler')
+    serializer.object = TiddlerEntity('test tiddler')
     serializer.from_string(EXPECTED_JSON_STRING)
 
     assert serializer.object.title == 'test tiddler'
@@ -94,7 +130,7 @@ def test_tiddler_from_json():
 
 
 def test_tiddler_html_encode():
-    tiddler = Tiddler('jeremy found a bug')
+    tiddler = TiddlerEntity('jeremy found a bug')
     tiddler.bag = 'foo'
     tiddler.text = '"Hello." I\'m > than 5 & < you.'
     
@@ -106,7 +142,7 @@ def test_tiddler_html_encode():
 
 
 def test_html_attribute_escape():
-    tiddler = Tiddler('escape "double" quotes & &amp; in <tiddler> field values')
+    tiddler = TiddlerEntity('escape "double" quotes & &amp; in <tiddler> field values')
     tiddler.bag = 'foo "bar" baz'
     tiddler.modifier = 'Chris "sensei" Dent'
     tiddler.tags = ["foo", 'xxx "yyy" zzz']
@@ -130,7 +166,7 @@ def test_tiddler_json_base64(tmp_path):
     image_file.write_bytes(bininfo)
 
     serializer = Serializer('json', environ={'tiddlyweb.config': config})
-    tiddler = Tiddler('binarytiddler')
+    tiddler = TiddlerEntity('binarytiddler')
     tiddler.bag = 'foo'
     tiddler.text = image_file.read_bytes()
     tiddler.type = 'image/png'
@@ -156,7 +192,7 @@ def test_tiddler_json_render():
         'tiddlyweb.query': {'render': [1]}, 
         'tiddlyweb.config': config
     })
-    tiddler = Tiddler('htmltest')
+    tiddler = TiddlerEntity('htmltest')
     tiddler.text = '!Hi\n//you//'
     tiddler.bag = 'snoop'
     serializer.object = tiddler
@@ -173,7 +209,7 @@ def test_tiddler_json_render_skinny():
         'tiddlyweb.query': {'render': ['1'], 'fat': ['0']}, 
         'tiddlyweb.config': config
     })
-    tiddler = Tiddler('htmltest')
+    tiddler = TiddlerEntity('htmltest')
     tiddler.bag = 'snoop'
     tiddler.text = '!Hi\n//you//'
     serializer.object = tiddler
@@ -188,7 +224,7 @@ def test_tiddler_json_render_skinny():
 
 def test_tiddler_no_text():
     serializer = Serializer('text')
-    serializer.object = Tiddler('hello')
+    serializer.object = TiddlerEntity('hello')
     
     _, body = serializer.to_string().split('\n\n')
     assert 'None' not in body
