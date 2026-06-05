@@ -2,6 +2,7 @@
 Test turning a bag into other forms.
 """
 
+from unittest.mock import MagicMock
 import pytest
 import simplejson
 
@@ -68,9 +69,8 @@ def test_generate_json():
 
 
 def test_generated_string():
-    #  TODO Mock `specialbag`
-    specialbag: SpecialBagInterface = None
-    helper = TextSerialization(specialbag)
+    specialbag_mock = MagicMock(spec=SpecialBagInterface)
+    helper = TextSerialization(specialbag_mock)
     serializer = SerializationFacade(helper)
     string = "".join(serializer.list_tiddlers(tiddler_collection))
 
@@ -80,9 +80,8 @@ def test_generated_string():
 
 
 def test_generated_string_with_revbag(revision_collection):
-    #  TODO Mock `specialbag`
-    specialbag: SpecialBagInterface = None
-    helper = TextSerialization(specialbag)
+    specialbag_mock = MagicMock(spec=SpecialBagInterface)
+    helper = TextSerialization(specialbag_mock)
     serializer = SerializationFacade(helper)
     string = "".join(serializer.list_tiddlers(revision_collection))
 
@@ -183,9 +182,8 @@ def test_json_to_bag():
 
 
 def test_text_list():
-    #  TODO Mock `specialbag`
-    specialbag: SpecialBagInterface = None
-    helper = TextSerialization(specialbag)
+    specialbag_mock = MagicMock(spec=SpecialBagInterface)
+    helper = TextSerialization(specialbag_mock)
     serializer = SerializationFacade(helper)
     bags = [BagEntity(f"bag{i}") for i in range(2)]
     string = "".join(serializer.list_bags(bags))
@@ -195,7 +193,10 @@ def test_text_list():
 
 
 def test_html_list():
-    helper = HtmlSerialization()
+    wikitext = WikitextFacade(WikitextHelper())
+    # TODO: Mock UrlHelperInterface
+    url_helper: UrlHelperInterface = None
+    helper = HtmlSerialization(wikitext, url_helper)
     serializer = SerializationFacade(helper)
     bags = [BagEntity(f"bag{i}") for i in range(2)]
     string = "".join(serializer.list_bags(bags))

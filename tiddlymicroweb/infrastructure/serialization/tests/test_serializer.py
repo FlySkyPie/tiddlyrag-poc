@@ -2,7 +2,7 @@
 Confirm the serializer knows how to fail
 to load a module.
 """
-
+from unittest.mock import MagicMock
 import pytest
 
 from tiddlymicroweb.domain.protocols.specialbag import SpecialBagInterface
@@ -17,9 +17,8 @@ def test_wrong_class():
 
     foo = Foo()
 
-    #  TODO Mock `specialbag`
-    specialbag: SpecialBagInterface = None
-    helper = TextSerialization(specialbag)
+    specialbag_mock = MagicMock(spec=SpecialBagInterface)
+    helper = TextSerialization(specialbag_mock)
     serializer = SerializationFacade(helper)
     serializer.object = foo
     string = "haha"
