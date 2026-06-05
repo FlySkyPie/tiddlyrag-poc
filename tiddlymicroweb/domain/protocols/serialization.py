@@ -6,11 +6,11 @@ of various forms to model objects and model objects to strings of various
 forms.
 """
 
-from tiddlyweb.serializer import NoSerializationError
-from tiddlyweb.model.tiddler import tags_list_to_string, string_to_tags_list
+from typing import Protocol
+from abc import abstractmethod
 
 
-class SerializationInterface(object):
+class SerializationInterface(Protocol):
     """
     A Serialization is a collection of methods that
     either turn an input string into the object named
@@ -45,89 +45,95 @@ class SerializationInterface(object):
     when trapping it.
     """
 
-    def __init__(self, environ=None):
-        if environ is None:
-            environ = {}
-        self.environ = environ
-
+    @abstractmethod
     def recipe_as(self, recipe):
         """
         Serialize a :py::class:`Recipe <tiddlyweb.model.recipe.Recipe>`
         into this serializer's form.
         """
-        raise NoSerializationError
+        raise NotImplementedError
 
+    @abstractmethod
     def as_recipe(self, recipe, input_string):
         """
         Take ``input_string`` which is a serialized recipe and use it
         to populate the :py:class:`Recipe <tiddlyweb.model.recipe.Recipe>`
         in ``recipe`` (if possible).
         """
-        raise NoSerializationError
+        raise NotImplementedError
 
+    @abstractmethod
     def bag_as(self, bag):
         """
         Serialize a :py:class:`Bag <tiddlyweb.model.bag.Bag>` into
         this serializer's form.
         """
-        raise NoSerializationError
+        raise NotImplementedError
 
+    @abstractmethod
     def as_bag(self, bag, input_string):
         """
         Take ``input_string`` which is a serialized bag and use it
         to populate the :py:class:`Bag <tiddlyweb.model.bag.Bag>` in
         ``bag`` (if possible).
         """
-        raise NoSerializationError
+        raise NotImplementedError
 
+    @abstractmethod
     def tiddler_as(self, tiddler):
         """
         Serialize a :py:class:`Tiddler <tiddlyweb.model.tiddler.Tiddler>`
         into this serializer's form.
         """
-        raise NoSerializationError
+        raise NotImplementedError
 
+    @abstractmethod
     def as_tiddler(self, tiddler, input_string):
         """
         Take ``input_string`` which is a serialized tiddler and use it
         to populate the :py:class:`Tiddler <tiddlyweb.model.tiddler.Tiddler>`
         in ``tiddler`` (if possible).
         """
-        raise NoSerializationError
+        raise NotImplementedError
 
+    @abstractmethod
     def list_tiddlers(self, bag):
         """
         Provided a :py:class:`bag <tiddlyweb.model.bag.Bag>`, output the
         associated :py:class:`tiddlers <tiddlyweb.model.tiddler.Tiddler>`.
         """
-        raise NoSerializationError
+        raise NotImplementedError
 
+    @abstractmethod
     def list_recipes(self, recipes):
         """
         Provided a list of :py:class:`recipes
         <tiddlyweb.model.recipe.Recipe>`, make a serialized list of those
         recipes (e.g. a a list of HTML links).
         """
-        raise NoSerializationError
+        raise NotImplementedError
 
+    @abstractmethod
     def list_bags(self, bags):
         """
         Provided a list of :py:class:`bags <tiddlyweb.model.bag.Bag>`,
         make a serialized list of those bags (e.g. a a list of HTML
         links).
         """
-        raise NoSerializationError
+        raise NotImplementedError
 
+    @abstractmethod
     def as_tags(self, string):
         """
         Not called directly, but made public for future
         use. Turn a string into a list of tags.
         """
-        return string_to_tags_list(string)
+        raise NotImplementedError
 
+    @abstractmethod
     def tags_as(self, tags):
         """
         Not called directly, but made public for future
         use. Turn a list of tags into a serialized list.
         """
-        return tags_list_to_string(tags)
+        raise NotImplementedError

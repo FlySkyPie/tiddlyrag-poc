@@ -4,16 +4,21 @@ from abc import abstractmethod
 
 class Serializer(Protocol):
     @abstractmethod
-    def to_string(self): ...
+    def to_string(self):
+        raise NotImplementedError
 
     @abstractmethod
-    def from_string(self, input_string): ...
+    def from_string(self, input_string):
+        raise NotImplementedError
 
     @abstractmethod
-    def list_recipes(self, recipes): ...
+    def list_recipes(self, recipes):
+        raise NotImplementedError
 
     @abstractmethod
-    def list_bags(self, bags): ...
+    def list_bags(self, bags):
+        raise NotImplementedError
 
     @abstractmethod
-    def list_tiddlers(self, tiddlers): ...
+    def list_tiddlers(self, tiddlers):
+        raise NotImplementedError
