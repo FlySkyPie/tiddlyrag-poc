@@ -205,10 +205,18 @@ class JsonSerialization(SerializationInterface):
         return tiddler
 
     def as_tags(self, string):
-        raise Exception("Not support")
+        """
+        Not called directly, but made public for future
+        use. Turn a string into a list of tags.
+        """
+        return TiddlerUtils.string_to_tags_list(string)
 
-    def tags_as(self, tags) -> str:
-        raise Exception("Not support")
+    def tags_as(self, tags):
+        """
+        Not called directly, but made public for future
+        use. Turn a list of tags into a serialized list.
+        """
+        return TiddlerUtils.tags_list_to_string(tags)
 
     def _tiddler_dict(self, tiddler, fat=False, render=False):
         """

@@ -6,18 +6,17 @@ for plain text.
 from urllib.parse import quote, unquote
 from base64 import b64encode, b64decode
 
-from pytest import raises
 import simplejson
 
-from ...tiddler.entity import TiddlerEntity
-
 from tiddlymicroweb.domain.protocols.specialbag import SpecialBagInterface
-from ..errors import TiddlerFormatError
 from tiddlymicroweb.domain.serialization.protocols.serialization import (
     SerializationInterface,
 )
+
+from ...tiddler.entity import TiddlerEntity
 from ...policy.entity import PolicyEntity
 from ...tiddler.entity_utils import EntityUtils as TiddlerUtils
+from ..errors import TiddlerFormatError
 
 
 def unicode(input, encoding=None):
@@ -242,10 +241,18 @@ class TextSerialization(SerializationInterface):
         raise Exception("Not support")
 
     def as_tags(self, string):
-        raise Exception("Not support")
+        """
+        Not called directly, but made public for future
+        use. Turn a string into a list of tags.
+        """
+        return TiddlerUtils.string_to_tags_list(string)
 
-    def tags_as(self, tags) -> str:
-        raise Exception("Not support")
+    def tags_as(self, tags):
+        """
+        Not called directly, but made public for future
+        use. Turn a list of tags into a serialized list.
+        """
+        return TiddlerUtils.tags_list_to_string(tags)
 
     def _recipe_lines(self, body):
         """

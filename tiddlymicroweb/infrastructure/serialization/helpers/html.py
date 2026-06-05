@@ -8,12 +8,14 @@ of the system.
 
 from urllib.parse import quote
 
+from tiddlymicroweb.domain.protocols.url_helper import UrlHelperInterface
 from tiddlymicroweb.domain.serialization.protocols.serialization import (
     SerializationInterface,
 )
+
 from ...utilities.url import UrlUtilities
-from tiddlymicroweb.domain.protocols.url_helper import UrlHelperInterface
 from ...wikitext.facade import WikitextFacade
+from ...tiddler.entity_utils import EntityUtils as TiddlerUtils
 
 VERSION = "2.4.3"
 
@@ -270,10 +272,18 @@ class HtmlSerialization(SerializationInterface):
         raise Exception("Not support")
 
     def as_tags(self, string):
-        raise Exception("Not support")
+        """
+        Not called directly, but made public for future
+        use. Turn a string into a list of tags.
+        """
+        return TiddlerUtils.string_to_tags_list(string)
 
-    def tags_as(self, tags) -> str:
-        raise Exception("Not support")
+    def tags_as(self, tags):
+        """
+        Not called directly, but made public for future
+        use. Turn a list of tags into a serialized list.
+        """
+        return TiddlerUtils.tags_list_to_string(tags)
 
     def as_recipe(self, recipe, input_string):
         raise Exception("Not support")
