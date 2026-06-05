@@ -3,13 +3,16 @@ Tests for parts of control.py not otherwise covered by
 tests.
 """
 
-import py.test
+import pytest
 
 from tiddlyweb.config import config
 from tiddlyweb.store import NoBagError
-from tiddlyweb.control import (determine_bag_for_tiddler,
-        get_tiddlers_from_recipe, determine_bag_from_recipe,
-        readable_tiddlers_by_bag)
+from tiddlyweb.control import (
+    determine_bag_for_tiddler,
+    get_tiddlers_from_recipe,
+    determine_bag_from_recipe,
+    readable_tiddlers_by_bag,
+)
 from tiddlyweb.model.bag import Bag
 from tiddlyweb.model.recipe import Recipe
 from tiddlyweb.model.tiddler import Tiddler
@@ -17,13 +20,19 @@ from tiddlyweb.model.tiddler import Tiddler
 from .fixtures import get_store
 
 
-def setup_module(module):
-    module.environ = {'tiddlyweb.config': config}
-    module.store = get_store(config)
-    module.environ['tiddlyweb.store'] = module.store
-
-
-def teardown_module(module):
+@pytest.fixture(scope="module")
+def test_env():
+    """Sets up the module-level environment and store, and ensures cleanup after tests."""
+    environ = {'tiddlyweb.config': config}
+    store = get_store(config)
+    environ['tiddlyweb.store'] = store
+    
+    yield {
+        'environ': environ,
+        'store': store
+    }
+    
+    # Teardown logic
     try:
         del config['indexer']
     except KeyError:
@@ -34,10 +43,10 @@ def test_determine_bag_for_tiddler():
     recipe = Recipe('example')
     recipe.set_recipe([
         ('bagone', u''),
-        ('bagtwo', u'select=title:monkey')])
+        ('bagtwo', u'select=title:monkey')
+    ])
 
     tiddler = Tiddler('happy')
-
     bag = determine_bag_for_tiddler(recipe, tiddler)
     assert bag.name == 'bagone'
 
@@ -47,13 +56,17 @@ def test_determine_bag_for_tiddler():
 
     recipe.set_recipe([
         ('bagone', u'select=tag:foo'),
-        ('bagtwo', u'select=title:monkeys')])
+        ('bagtwo', u'select=title:monkeys')
+    ])
 
-    with py.test.raises(NoBagError):
+    with pytest.raises(NoBagError):
         determine_bag_for_tiddler(recipe, tiddler)
 
 
-def test_bag_object_in_recipe():
+def test_bag_object_in_recipe(test_env):
+    store = test_env['store']
+    environ = test_env['environ']
+
     bag = Bag('fwoop')
     store.put(bag)
     tiddler = Tiddler('swell', 'fwoop')
@@ -64,12 +77,15 @@ def test_bag_object_in_recipe():
     recipe.set_recipe([(bag, '')])
     recipe.store = store
     tiddlers = list(get_tiddlers_from_recipe(recipe, environ))
+    
     assert len(tiddlers) == 1
     assert tiddlers[0].title == 'swell'
     assert tiddlers[0].bag == 'fwoop'
 
 
-def test_index_query_in_recipe():
+def test_index_query_in_recipe(test_env):
+    store = test_env['store']
+    environ = test_env['environ']
     config['indexer'] = 'test.indexernot'
 
     bag = Bag('noop')
@@ -82,7 +98,7 @@ def test_index_query_in_recipe():
     recipe.store = store
 
     tiddler = Tiddler('swell')
-    with py.test.raises(ImportError):
+    with pytest.raises(ImportError):
         determine_bag_from_recipe(recipe, tiddler, environ)
 
     config['indexer'] = 'test.indexer'
@@ -94,11 +110,13 @@ def test_index_query_in_recipe():
     assert bag.name == 'noop'
 
     tiddler = Tiddler('carnaby')  # nowhere
-    with py.test.raises(NoBagError):
+    with pytest.raises(NoBagError):
         determine_bag_from_recipe(recipe, tiddler, environ)
 
 
-def test_readable_tiddlers_by_bag():
+def test_readable_tiddlers_by_bag(test_env):
+    store = test_env['store']
+
     bagone = Bag('cdentread')
     bagone.policy.read = ['cdent']
     store.put(bagone)
@@ -118,15 +136,18 @@ def test_readable_tiddlers_by_bag():
 
     usersign = {'name': 'cdent', 'roles': []}
     readable = list(readable_tiddlers_by_bag(store, tiddlers, usersign))
-    assert (['tiddler1', 'tiddler3', 'tiddler4', 'tiddler6', 'tiddler7'] ==
-            [tiddler.title for tiddler in readable])
+    assert [tiddler.title for tiddler in readable] == [
+        'tiddler1', 'tiddler3', 'tiddler4', 'tiddler6', 'tiddler7'
+    ]
 
     usersign = {'name': 'fnd', 'roles': []}
     readable = list(readable_tiddlers_by_bag(store, tiddlers, usersign))
-    assert (['tiddler2', 'tiddler3', 'tiddler5', 'tiddler6', 'tiddler7'] ==
-            [tiddler.title for tiddler in readable])
+    assert [tiddler.title for tiddler in readable] == [
+        'tiddler2', 'tiddler3', 'tiddler5', 'tiddler6', 'tiddler7'
+    ]
 
     usersign = {'name': 'GUEST', 'roles': []}
     readable = list(readable_tiddlers_by_bag(store, tiddlers, usersign))
-    assert (['tiddler3', 'tiddler6', 'tiddler7'] ==
-            [tiddler.title for tiddler in readable])
+    assert [tiddler.title for tiddler in readable] == [
+        'tiddler3', 'tiddler6', 'tiddler7'
+    ]
