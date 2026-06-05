@@ -5,7 +5,7 @@
 groups = ["default", "dev"]
 strategy = []
 lock_version = "4.5.0"
-content_hash = "sha256:fdd4e5150df587ad360b8c4d74f8547bc75f124420b7f236ae7665315fd2e545"
+content_hash = "sha256:c0467d6fb3659a08e0e89db2cfeec59499b188474bdd0b9a9ba15b5e8f468c22"
 
 [[metadata.targets]]
 requires_python = "==3.12.*"
@@ -191,6 +191,18 @@ summary = ""
 files = [
     {file = "pathspec-1.1.1-py3-none-any.whl", hash = "sha256:a00ce642f577bf7f473932318056212bc4f8bfdf53128c78bbd5af0b9b20b189"},
     {file = "pathspec-1.1.1.tar.gz", hash = "sha256:17db5ecd524104a120e173814c90367a96a98d07c45b2e10c2f3919fff91bf5a"},
+]
+
+[[package]]
+name = "pkg-resources-backport"
+version = "1.0.1"
+summary = ""
+dependencies = [
+    "setuptools",
+]
+files = [
+    {file = "pkg_resources_backport-1.0.1-py3-none-any.whl", hash = "sha256:80c8857357fdf62bfd64ea20c62228f20c8c7b75fe875141c7dc5ece2847fe23"},
+    {file = "pkg_resources_backport-1.0.1.tar.gz", hash = "sha256:338c2423e6213c810f3fc2cdfb28baabcee2919443a6b8ad0e3762ad6cae3f3c"},
 ]
 
 [[package]]
