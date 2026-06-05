@@ -66,27 +66,13 @@ from urllib.parse import parse_qs
 from .select import SelectFilter
 from .sort import SortFilter
 from .limit import LimitFilter
+from .errors import FilterIndexRefused, FilterError
+
+__all__ = ["FilterFacade"]
 
 
 def unicode(input, encoding=None):
     return str(input)
-
-
-class FilterError(Exception):
-    """
-    An exception to throw when an attempt is made to filter on an
-    unavailable attribute.
-    """
-
-    pass
-
-
-class FilterIndexRefused(FilterError):
-    """
-    A filter index has refused to satisfy a filter with its index.
-    """
-
-    pass
 
 
 class FilterFacade:

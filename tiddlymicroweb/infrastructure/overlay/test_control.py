@@ -12,7 +12,7 @@ from tiddlymicroweb.domain.filters.select import SelectFilter
 from tiddlymicroweb.domain.filters.sort import SortFilter
 from tiddlymicroweb.domain.filters.facade import FilterFacade
 from tiddlymicroweb.domain.protocols.indexer import IndexerProtocol
-from tiddlymicroweb.domain.filters.facade import FilterIndexRefused
+from tiddlymicroweb.domain.filters.errors import FilterIndexRefused
 
 from ..bag.entity import BagEntity
 from ..recipe.entity import RecipeEntity

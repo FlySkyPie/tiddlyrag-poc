@@ -12,10 +12,10 @@ import logging
 from tiddlymicroweb.domain.overlay.protocols import OverlayResolverInterface
 from tiddlymicroweb.domain.protocols.indexer import IndexerProtocol
 from tiddlymicroweb.domain.filters.facade import FilterFacade
+from tiddlymicroweb.domain.filters.errors import FilterIndexRefused
 
 from ..bag.entity import BagEntity
 from ..policy.errors import ForbiddenError, UserRequiredError
-from ..filters.errors import FilterIndexRefused
 from ..store.errors import NoBagError, StoreError
 from ..specialbag.errors import SpecialBagError
 
