@@ -11,8 +11,6 @@ the operations that can be performed on PolicyModel instances.
 from typing import Protocol
 from abc import abstractmethod
 
-from tiddlymicroweb.domain.models.policy import PolicyModel
-
 
 class PolicyOperations(Protocol):
     """
@@ -22,12 +20,11 @@ class PolicyOperations(Protocol):
     """
 
     @abstractmethod
-    def allows(self, policy: PolicyModel, usersign: dict, constraint: str) -> bool:
+    def allows(self, usersign: dict, constraint: str) -> bool:
         """
         Check if a user is allowed to perform an action.
         
         Args:
-            policy: The policy to check against
             usersign: A dict with 'name' and 'roles' keys
             constraint: The action to check (read, write, create, delete, manage, accept)
             
@@ -41,12 +38,11 @@ class PolicyOperations(Protocol):
         raise NotImplementedError
 
     @abstractmethod
-    def user_perms(self, policy: PolicyModel, usersign: dict) -> list[str]:
+    def user_perms(self, usersign: dict) -> list[str]:
         """
         Get a list of permissions the user has.
         
         Args:
-            policy: The policy to check against
             usersign: A dict with 'name' and 'roles' keys
             
         Returns:
