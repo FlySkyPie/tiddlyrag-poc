@@ -6,6 +6,7 @@ for plain text.
 from urllib.parse import quote, unquote
 from base64 import b64encode, b64decode
 
+from pytest import raises
 import simplejson
 
 from ...tiddler.entity import TiddlerEntity
@@ -233,6 +234,18 @@ class TextSerialization(SerializationInterface):
             tiddler.text = b64decode(tiddler.text.lstrip().rstrip())
 
         return tiddler
+
+    def bag_as(self, bag) -> str:
+        raise Exception("Not support")
+
+    def as_bag(self, bag, input_string):
+        raise Exception("Not support")
+
+    def as_tags(self, string):
+        raise Exception("Not support")
+
+    def tags_as(self, tags) -> str:
+        raise Exception("Not support")
 
     def _recipe_lines(self, body):
         """

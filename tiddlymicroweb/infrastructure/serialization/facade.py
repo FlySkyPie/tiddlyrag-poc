@@ -56,7 +56,7 @@ class SerializationFacade(SerializationFacadeInterface):
     def __init__(self, serialization: SerializationInterface, environ=None):
         if environ is None:
             environ = {}
-        self.object = None
+        self.object: object = None
         self.environ = environ
         self.serialization = serialization
 
