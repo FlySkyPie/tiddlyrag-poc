@@ -6,19 +6,20 @@ tests.
 import pytest
 
 from tiddlyweb.config import config
-from tiddlyweb.store import NoBagError
-from tiddlyweb.control import (
-    determine_bag_for_tiddler,
-    get_tiddlers_from_recipe,
-    determine_bag_from_recipe,
-    readable_tiddlers_by_bag,
-)
-from tiddlyweb.model.bag import Bag
-from tiddlyweb.model.recipe import Recipe
-from tiddlyweb.model.tiddler import Tiddler
+
+from ..overlay.resolver import OverlayResolver
+from ..bag.entity import BagEntity
+from ..recipe.entity import RecipeEntity
+from ..tiddler.entity import TiddlerEntity
+from ..store.errors import NoBagError
 
 from .fixtures import get_store
 
+# TODO Using `OverlayResolver` replace :
+# determine_bag_for_tiddler, 
+# get_tiddlers_from_recipe, 
+# determine_bag_from_recipe, 
+# readable_tiddlers_by_bag,
 
 @pytest.fixture(scope="module")
 def test_env():
@@ -40,17 +41,17 @@ def test_env():
 
 
 def test_determine_bag_for_tiddler():
-    recipe = Recipe('example')
+    recipe = RecipeEntity('example')
     recipe.set_recipe([
         ('bagone', u''),
         ('bagtwo', u'select=title:monkey')
     ])
 
-    tiddler = Tiddler('happy')
+    tiddler = TiddlerEntity('happy')
     bag = determine_bag_for_tiddler(recipe, tiddler)
     assert bag.name == 'bagone'
 
-    tiddler = Tiddler('monkey')
+    tiddler = TiddlerEntity('monkey')
     bag = determine_bag_for_tiddler(recipe, tiddler)
     assert bag.name == 'bagtwo'
 
@@ -67,13 +68,13 @@ def test_bag_object_in_recipe(test_env):
     store = test_env['store']
     environ = test_env['environ']
 
-    bag = Bag('fwoop')
+    bag = BagEntity('fwoop')
     store.put(bag)
-    tiddler = Tiddler('swell', 'fwoop')
+    tiddler = TiddlerEntity('swell', 'fwoop')
     tiddler.text = 'hi'
     store.put(tiddler)
 
-    recipe = Recipe('heyo')
+    recipe = RecipeEntity('heyo')
     recipe.set_recipe([(bag, '')])
     recipe.store = store
     tiddlers = list(get_tiddlers_from_recipe(recipe, environ))
@@ -88,16 +89,16 @@ def test_index_query_in_recipe(test_env):
     environ = test_env['environ']
     config['indexer'] = 'test.indexernot'
 
-    bag = Bag('noop')
+    bag = BagEntity('noop')
     store.put(bag)
-    tiddler = Tiddler('dwell', 'noop')
+    tiddler = TiddlerEntity('dwell', 'noop')
     store.put(tiddler)
 
-    recipe = Recipe('coolio')
+    recipe = RecipeEntity('coolio')
     recipe.set_recipe([('noop', u''), ('fwoop', u'')])
     recipe.store = store
 
-    tiddler = Tiddler('swell')
+    tiddler = TiddlerEntity('swell')
     with pytest.raises(ImportError):
         determine_bag_from_recipe(recipe, tiddler, environ)
 
@@ -105,11 +106,11 @@ def test_index_query_in_recipe(test_env):
     bag = determine_bag_from_recipe(recipe, tiddler, environ)
     assert bag.name == 'fwoop'
 
-    tiddler = Tiddler('dwell')
+    tiddler = TiddlerEntity('dwell')
     bag = determine_bag_from_recipe(recipe, tiddler, environ)
     assert bag.name == 'noop'
 
-    tiddler = Tiddler('carnaby')  # nowhere
+    tiddler = TiddlerEntity('carnaby')  # nowhere
     with pytest.raises(NoBagError):
         determine_bag_from_recipe(recipe, tiddler, environ)
 
@@ -117,20 +118,20 @@ def test_index_query_in_recipe(test_env):
 def test_readable_tiddlers_by_bag(test_env):
     store = test_env['store']
 
-    bagone = Bag('cdentread')
+    bagone = BagEntity('cdentread')
     bagone.policy.read = ['cdent']
     store.put(bagone)
-    bagtwo = Bag('fndread')
+    bagtwo = BagEntity('fndread')
     bagtwo.policy.read = ['fnd']
     store.put(bagtwo)
-    bagthree = Bag('allread')
+    bagthree = BagEntity('allread')
     store.put(bagthree)
 
     count = 0
     tiddlers = []
     for bag in ['cdent', 'fnd', 'all', 'cdent', 'fnd', 'all', 'notreal']:
         count += 1
-        tiddler = Tiddler('tiddler%s' % count, '%sread' % bag)
+        tiddler = TiddlerEntity('tiddler%s' % count, '%sread' % bag)
         tiddler.text = 'narf'
         tiddlers.append(tiddler)
 
