@@ -29,13 +29,7 @@ from ...store.errors import (
     StoreEncodingError,
 )
 
-from tiddlyweb.util import (
-    LockError,
-    write_lock,
-    write_unlock,
-    read_utf8_file,
-    write_utf8_file,
-)
+from ...utilities.file import FileUtilities, LockError
 
 
 LOGGER = logging.getLogger(__name__)
@@ -52,7 +46,9 @@ class TextStoreHelper(StorageInterface):
     :py:class:`Serializer <tiddlyweb.serializer.Serializer>`.
     """
 
-    def __init__(self, serializer: SerializationFacade, store_config=None, environ=None):
+    def __init__(
+        self, serializer: SerializationFacade, store_config=None, environ=None
+    ):
         if environ is None:
             environ = {}
         if store_config is None:
@@ -111,7 +107,7 @@ class TextStoreHelper(StorageInterface):
         try:
             recipe_path = self._recipe_path(recipe)
             self.serializer.object = recipe
-            recipe_string = read_utf8_file(recipe_path)
+            recipe_string = FileUtilities.read_utf8_file(recipe_path)
         except StoreEncodingError as exc:
             raise NoRecipeError(exc)
         except IOError as exc:
@@ -127,7 +123,7 @@ class TextStoreHelper(StorageInterface):
         try:
             recipe_path = self._recipe_path(recipe)
             self.serializer.object = recipe
-            write_utf8_file(recipe_path, self.serializer.to_string())
+            FileUtilities.write_utf8_file(recipe_path, self.serializer.to_string())
         except StoreEncodingError as exc:
             raise NoRecipeError(exc)
 
@@ -235,7 +231,7 @@ class TextStoreHelper(StorageInterface):
         while not locked:
             try:
                 lock_attempts = lock_attempts + 1
-                write_lock(tiddler_base_filename)
+                FileUtilities.write_lock(tiddler_base_filename)
                 locked = 1
             except LockError as exc:
                 if lock_attempts > 4:
@@ -252,8 +248,8 @@ class TextStoreHelper(StorageInterface):
         representation = self.serializer.serialization.tiddler_as(
             tiddler, omit_empty=True, omit_members=["creator"]
         )
-        write_utf8_file(tiddler_filename, representation)
-        write_unlock(tiddler_base_filename)
+        FileUtilities.write_utf8_file(tiddler_filename, representation)
+        FileUtilities.write_unlock(tiddler_base_filename)
 
         tiddler.revision = revision
 
@@ -279,7 +275,7 @@ class TextStoreHelper(StorageInterface):
         """
         try:
             user_path = self._user_path(user)
-            user_info = read_utf8_file(user_path)
+            user_info = FileUtilities.read_utf8_file(user_path)
             user_data = simplejson.loads(user_info)
             for key, value in user_data.items():
                 if key == "roles":
@@ -307,7 +303,7 @@ class TextStoreHelper(StorageInterface):
                 key = "password"
             user_dict[key] = value
         user_info = simplejson.dumps(user_dict, indent=0)
-        write_utf8_file(user_path, user_info)
+        FileUtilities.write_utf8_file(user_path, user_info)
 
     def list_recipes(self):
         """
@@ -446,7 +442,7 @@ class TextStoreHelper(StorageInterface):
         Read a tiddler file from the disk, returning
         a tiddler object.
         """
-        tiddler_string = read_utf8_file(tiddler_filename)
+        tiddler_string = FileUtilities.read_utf8_file(tiddler_filename)
         self.serializer.object = tiddler
         self.serializer.from_string(tiddler_string)
         return tiddler
@@ -468,7 +464,7 @@ class TextStoreHelper(StorageInterface):
         desc_filename = os.path.join(bag_path, "description")
         if not os.path.exists(desc_filename):
             return ""
-        desc = read_utf8_file(desc_filename)
+        desc = FileUtilities.read_utf8_file(desc_filename)
         return desc
 
     def _read_policy(self, bag_path):
@@ -477,7 +473,7 @@ class TextStoreHelper(StorageInterface):
         return the Policy object.
         """
         policy_filename = os.path.join(bag_path, "policy")
-        policy = read_utf8_file(policy_filename)
+        policy = FileUtilities.read_utf8_file(policy_filename)
         policy_data = simplejson.loads(policy)
         policy = PolicyEntity()
         for key, value in policy_data.items():
@@ -566,7 +562,7 @@ class TextStoreHelper(StorageInterface):
         Write the description of a bag to disk.
         """
         desc_filename = os.path.join(bag_path, "description")
-        write_utf8_file(desc_filename, desc)
+        FileUtilities.write_utf8_file(desc_filename, desc)
 
     def _write_policy(self, policy, bag_path):
         """
@@ -577,7 +573,7 @@ class TextStoreHelper(StorageInterface):
             policy_dict[key] = policy.__getattribute__(key)
         policy_string = simplejson.dumps(policy_dict)
         policy_filename = os.path.join(bag_path, "policy")
-        write_utf8_file(policy_filename, policy_string)
+        FileUtilities.write_utf8_file(policy_filename, policy_string)
 
 
 def _encode_filename(filename):

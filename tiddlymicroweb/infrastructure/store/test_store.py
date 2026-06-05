@@ -2,7 +2,7 @@
 
 import pytest
 
-from .sotre_facade import StoreFacade
+from .facade import StoreFacade
 
 
 def test_unsupported_class():
