@@ -18,7 +18,7 @@ from tiddlyweb.store import StoreError
 from tiddlyweb.web.util import tiddler_url
 
 
-class Serialization(SerializationInterface):
+class JsonSerialization(SerializationInterface):
     """
     Turn entities and collections thereof to and from ``JSON``.
     """

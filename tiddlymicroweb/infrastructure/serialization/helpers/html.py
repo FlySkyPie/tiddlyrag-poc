@@ -41,7 +41,7 @@ FOOTER = u"""
 """
 
 
-class Serialization(SerializationInterface):
+class HtmlSerialization(SerializationInterface):
     """
     Serialize entities and collections to ``HTML`` representations. This
     is primarily used to create browser based presentations. No support

@@ -17,7 +17,7 @@ from tiddlyweb.util import binary_tiddler
 from tiddlyweb.fixups import quote, unquote, basestring, unicode
 
 
-class Serialization(SerializationInterface):
+class TextSerialization(SerializationInterface):
     """
     Serialize entities and collections to and from
     textual representations. This is primarily used
