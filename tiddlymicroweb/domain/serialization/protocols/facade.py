@@ -2,7 +2,7 @@ from typing import Protocol
 from abc import abstractmethod
 
 
-class Serializer(Protocol):
+class SerializationFacadeInterface(Protocol):
     @abstractmethod
     def to_string(self):
         raise NotImplementedError
