@@ -1,11 +1,21 @@
 """
 Test turning a recipe into other forms.
 """
+from unittest.mock import MagicMock
 import pytest
+import simplejson
 
+from tiddlymicroweb.domain.protocols.url_helper import UrlHelperInterface
+from tiddlymicroweb.domain.protocols.specialbag import SpecialBagInterface
+
+from ..facade import SerializationFacade
+from ..helpers.html import HtmlSerialization
+from ..helpers.json import JsonSerialization
+from ..helpers.text import TextSerialization
 from ...recipe.entity import RecipeEntity
-# TODO replace Serializer with SerializationFacade
-from tiddlyweb.serializer import Serializer
+from ...wikitext.facade import WikitextFacade
+from ...wikitext.helpers.raw import WikitextHelper
+
 
 # --- Test Data & Expected Outputs ---
 
@@ -46,7 +56,10 @@ def test_simple_recipe():
     recipe.policy.delete = ['d']
     recipe.policy.owner = 'e'
 
-    serializer = Serializer('text')
+    specialbag_mock = MagicMock(spec=SpecialBagInterface)
+    specialbag_mock.get_bag_retriever.return_value = None
+    helper = TextSerialization(specialbag_mock)
+    serializer = SerializationFacade(helper)
     serializer.object = recipe
     string = serializer.to_string()
 
@@ -72,7 +85,10 @@ def test_json_recipe():
     recipe.policy.delete = ['d']
     recipe.policy.owner = 'e'
 
-    serializer = Serializer('json')
+    wikitext = WikitextFacade(WikitextHelper())
+    url_helper = MagicMock(spec=UrlHelperInterface)
+    helper = JsonSerialization(wikitext, url_helper)
+    serializer = SerializationFacade(helper)
     serializer.object = recipe
     string = serializer.to_string()
 
@@ -87,6 +103,12 @@ def test_json_recipe():
 
 
 def test_generated_html(base_recipe):
-    serializer = Serializer('html')
+    wikitext = WikitextFacade(WikitextHelper())
+    url_helper = MagicMock(spec=UrlHelperInterface)
+    helper = HtmlSerialization(wikitext, url_helper)
+    serializer = SerializationFacade(helper)
     base_recipe.desc = 'Courage of Bags'
     serializer.object = base_recipe
+    string = serializer.to_string()
+
+    assert EXPECTED_HTML_STRING in string
