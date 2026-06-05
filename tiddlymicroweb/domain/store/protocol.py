@@ -5,10 +5,10 @@ The base class and Interface for classes used to get and put data
 into a storage system.
 """
 
-from tiddlyweb.store import StoreMethodNotImplemented
+from typing import Protocol
 
 
-class StorageInterface(object):
+class StorageInterface(Protocol):
     """
     An implementation of the StorageInterface is a collection
     of methods that either store an object or retrieve an object.
@@ -40,47 +40,27 @@ class StorageInterface(object):
     When this is done it means the instance does not support revisions.
     """
 
-    def __init__(self, store_config=None, environ=None):
-        """
-        The WSGI environment is made available to the storage system
-        so that decisions can be made based on things like the
-        request IP. Care should be taken when using ``environ`` related
-        data as the environment can change from when a Store is
-        instantiated to when it is actually used. Configuration
-        information pulled from the store should only be used
-        during the initialization phase.
-        """
-        if environ is None:
-            environ = {}
-        if store_config is None:
-            store_config = {}
-        self.environ = environ
-        self.store_config = store_config
-
     def recipe_delete(self, recipe):
         """
         Remove the :py:class:`recipe <tiddlyweb.model.recipe.Recipe>`
         from the store, with no impact on the recipe's :py:class:`tiddlers
         <tiddlyweb.model.tiddler.Tiddler>`.
         """
-        raise StoreMethodNotImplemented(
-                'this store does not handle deleting recipes')
+        raise NotImplementedError
 
     def recipe_get(self, recipe):
         """
         Get the indicated :py:class:`recipe <tiddlyweb.model.recipe.Recipe>`
         from the store.
         """
-        raise StoreMethodNotImplemented(
-                'this store does not handle getting recipes')
+        raise NotImplementedError
 
     def recipe_put(self, recipe):
         """
         Put :py:class:`recipe <tiddlyweb.model.recipe.Recipe>`
         into the store.
         """
-        raise StoreMethodNotImplemented(
-                'this store does not handle putting recipes')
+        raise NotImplementedError
 
     def bag_delete(self, bag):
         """
@@ -88,31 +68,27 @@ class StorageInterface(object):
         *including* the :py:class:`tiddlers <tiddlyweb.model.tiddler.Tiddler>`
         contained by the bag.
         """
-        raise StoreMethodNotImplemented(
-                'this store does not handle deleting bags')
+        raise NotImplementedError
 
     def bag_get(self, bag):
         """
         Get the indicated :py:class:`bag <tiddlyweb.model.bag.Bag>`
         from the store.
         """
-        raise StoreMethodNotImplemented(
-                'this store does not handle getting bags')
+        raise NotImplementedError
 
     def bag_put(self, bag):
         """
         Put :py:class:`bag <tiddlyweb.model.bag.Bag>` into the store.
         """
-        raise StoreMethodNotImplemented(
-                'this store does not handle putting bags')
+        raise NotImplementedError
 
     def tiddler_delete(self, tiddler):
         """
         Delete :py:class:`tiddler <tiddlyweb.model.tiddler.Tiddler>`
         (and all its revisions) from the store.
         """
-        raise StoreMethodNotImplemented(
-                'this store does not handle deleting tiddlers')
+        raise NotImplementedError
 
     def tiddler_get(self, tiddler):
         """
@@ -120,16 +96,14 @@ class StorageInterface(object):
         object. ``tiddler.creator`` and ``tiddler.created`` are based on
         the modifier and modified of the first revision of a tiddler.
         """
-        raise StoreMethodNotImplemented(
-                'this store does not handle getting tiddlers')
+        raise NotImplementedError
 
     def tiddler_put(self, tiddler):
         """
         Put :py:class:`tiddler <tiddlyweb.model.tiddler.Tiddler>`
         into the store.
         """
-        raise StoreMethodNotImplemented(
-                'this store does not handle putting tiddlers')
+        raise NotImplementedError
 
     def user_delete(self, user):
         """
@@ -138,38 +112,33 @@ class StorageInterface(object):
         This will remove the user object but has no impact on other entities
         which may have been modified by the user.
         """
-        raise StoreMethodNotImplemented(
-                'this store does not handle deleting users')
+        raise NotImplementedError
 
     def user_get(self, user):
         """
         Get :py:class:`user <tiddlyweb.model.user.User>` from the store.
         """
-        raise StoreMethodNotImplemented(
-                'this store does not handle getting users')
+        raise NotImplementedError
 
     def user_put(self, user):
         """
         Put :py:class:`user <tiddlyweb.model.user.User>` into the store.
         """
-        raise StoreMethodNotImplemented(
-                'this store does not handle putting users')
+        raise NotImplementedError
 
     def list_recipes(self):
         """
         Retrieve a list of all :py:class:`recipe
         <tiddlyweb.model.recipe.Recipe>` objects in the system.
         """
-        raise StoreMethodNotImplemented(
-                'this store does not handle listing recipes')
+        raise NotImplementedError
 
     def list_bags(self):
         """
         Retrieve a list of all :py:class:`bag
         <tiddlyweb.model.bag.Bag>` objects in the system.
         """
-        raise StoreMethodNotImplemented(
-                'this store does not handle listing bags')
+        raise NotImplementedError
 
     def list_bag_tiddlers(self, bag):
         """
@@ -177,24 +146,21 @@ class StorageInterface(object):
         <tiddlyweb.model.tiddler.Tiddler>` objects in the named
         :py:class:`bag <tiddlyweb.model.bag.Bag>`.
         """
-        raise StoreMethodNotImplemented(
-                'this store does not handle listing bag tiddlers')
+        raise NotImplementedError
 
     def list_users(self):
         """
         Retrieve a list of all :py:class:`user
         <tiddlyweb.model.user.User>` objects in the system.
         """
-        raise StoreMethodNotImplemented(
-                'this store does not handle listing users')
+        raise NotImplementedError
 
     def list_tiddler_revisions(self, tiddler):
         """
         Retrieve a list of all the revision identifiers
         for the one :py:class:`tiddler <tiddlyweb.model.tiddler.Tiddler>`.
         """
-        raise StoreMethodNotImplemented(
-                'this store does not handle listing tiddler revisions')
+        raise NotImplementedError
 
     def search(self, search_query):
         """
@@ -205,4 +171,4 @@ class StorageInterface(object):
         implementation. The only requirement is that an iterator of
         tiddler objects is returned.
         """
-        raise StoreMethodNotImplemented('this store does not provide search')
+        raise NotImplementedError
