@@ -9,38 +9,15 @@ types are handled and by what modules. See :py:mod:`tiddlyweb.config`
 for related configuration settings.
 """
 
-from tiddlyweb.util import superclass_name
+from tiddlymicroweb.domain.serialization.protocols.serialization import (
+    SerializationInterface,
+)
+from tiddlymicroweb.domain.serialization.protocols.facade import (
+    SerializationFacadeInterface,
+)
 
 
-class TiddlerFormatError(Exception):
-    """
-    The provided input is insufficient to form a valid Tiddler.
-    """
-    pass
-
-
-class BagFormatError(Exception):
-    """
-    The provided input is insufficient to form a valid Bag.
-    """
-    pass
-
-
-class RecipeFormatError(Exception):
-    """
-    The provided input is insufficient to form a valid Recipe.
-    """
-    pass
-
-
-class NoSerializationError(Exception):
-    """
-    There is a NoSerialization of this type for the entity.
-    """
-    pass
-
-
-class Serializer(object):
+class Serializer(SerializationFacadeInterface):
     """
     A Serializer is a facade to a Serialization which implements the
     :py:class:`tiddlyweb.serializations.SerializationInterface` to turn a
@@ -72,42 +49,21 @@ class Serializer(object):
     implementation based on the class of the object being serialized.
     """
 
-    def __init__(self, engine, environ=None):
+    def __init__(self, serialization: SerializationInterface, environ=None):
         if environ is None:
             environ = {}
-        self.engine = engine
         self.object = None
         self.environ = environ
-        self.serialization = None
-        self._figure_serialization()
-
-    def _figure_serialization(self):
-        """
-        Import the required Serialization.
-        """
-        if self.engine is None:
-            raise NoSerializationError
-        try:
-            imported_module = __import__('tiddlyweb.serializations.%s'
-                    % self.engine, {}, {}, ['Serialization'])
-        except ImportError as err:
-            err1 = err
-            try:
-                imported_module = __import__(self.engine, {}, {},
-                        ['Serialization'])
-            except ImportError as err:
-                raise ImportError("couldn't load module for %s: %s, %s"
-                        % (self.engine, err, err1))
-        self.serialization = imported_module.Serialization(self.environ)
+        self.serialization = serialization
 
     def __str__(self):
         lower_class = superclass_name(self.object)
         try:
-            string_func = getattr(self.serialization, '%s_as' % lower_class)
+            string_func = getattr(self.serialization, "%s_as" % lower_class)
         except AttributeError as exc:
             raise AttributeError(
-                    'unable to find to string function for %s: %s'
-                    % (lower_class, exc))
+                "unable to find to string function for %s: %s" % (lower_class, exc)
+            )
         return string_func(self.object)
 
     def to_string(self):
@@ -127,11 +83,11 @@ class Serializer(object):
         """
         lower_class = superclass_name(self.object)
         try:
-            object_func = getattr(self.serialization, 'as_%s' % lower_class)
+            object_func = getattr(self.serialization, "as_%s" % lower_class)
         except AttributeError as exc:
             raise AttributeError(
-                    'unable to find from string function for %s: %s'
-                    % (lower_class, exc))
+                "unable to find from string function for %s: %s" % (lower_class, exc)
+            )
         return object_func(self.object, input_string)
 
     def list_recipes(self, recipes):
