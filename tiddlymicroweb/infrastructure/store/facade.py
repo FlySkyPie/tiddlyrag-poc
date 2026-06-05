@@ -18,8 +18,6 @@ from tiddlymicroweb.domain.protocols.store import StoreInterface
 from tiddlymicroweb.domain.protocols.store_facade import StoreFacadeInterface
 from tiddlymicroweb.domain.store.protocol import StorageInterface
 
-from .errors import StoreMethodNotImplemented
-
 
 class StoreFacade(StoreInterface, StoreFacadeInterface):
     """
@@ -78,7 +76,7 @@ class StoreFacade(StoreInterface, StoreFacadeInterface):
         try:
             return getattr(self.store, f"{entity_name}_{activity}")
         except AttributeError as exc:
-            raise StoreMethodNotImplemented(
+            raise AttributeError(
                 f"storage does not implement {entity_name}_{activity}: {exc}"
             )
 
