@@ -35,43 +35,43 @@ EXPECTED_JSON_STRING = (
     '"test@example.com", "modified": "200803030303", "tags": ["foobar", "foo bar"]}'
 )
 
-    new_config = {
-        "system_plugins": [],
-        "twanager_plugins": [],
-        "server_store": ["text", {"store_root": "store"}],
-        "server_request_filters": [],
-        "server_response_filters": [],
-        "server_host": {"scheme": "http", "host": "0.0.0.0", "port": "8080"},
-        "server_prefix": "",
-        "extension_types": {
-            "txt": "text/plain",
-            "html": "text/html",
-            "json": "application/vnd.tiddlyweb+json",
-        },
-        "serializers": {
-            "text/html": ["html", "text/html; charset=UTF-8"],
-            "text/plain": ["text", "text/plain; charset=UTF-8"],
-            "application/json": ["json", "application/json"],
-            "application/vnd.tiddlyweb+json": ["json", "application/json"],
-        },
-        "default_serializer": "text/html",
-        "extractors": ["http_basic", "simple_cookie"],
-        "auth_systems": ["cookie_form"],
-        "secret": "this should come from a file",
-        "urls_map": "tiddlyweb/urls.map",
-        "bag_create_policy": "",  # ANY (authenticated user)
-        # or ADMIN (role) or '' (all can create)
-        "recipe_create_policy": "",  # ANY or ADMIN or ''
-        "log_level": "INFO",
-        "log_file": "./tiddlyweb.log",
-        "css_uri": "",
-        "wikitext.default_renderer": "raw",
-        "wikitext.type_render_map": {},
-        "wsgi_server": "tiddlyweb.web.serve",
-        "root_dir": "",
-        "special_bag_detectors": [],
-        "collections.use_memory": False,
-    }
+new_config = {
+    "system_plugins": [],
+    "twanager_plugins": [],
+    "server_store": ["text", {"store_root": "store"}],
+    "server_request_filters": [],
+    "server_response_filters": [],
+    "server_host": {"scheme": "http", "host": "0.0.0.0", "port": "8080"},
+    "server_prefix": "",
+    "extension_types": {
+        "txt": "text/plain",
+        "html": "text/html",
+        "json": "application/vnd.tiddlyweb+json",
+    },
+    "serializers": {
+        "text/html": ["html", "text/html; charset=UTF-8"],
+        "text/plain": ["text", "text/plain; charset=UTF-8"],
+        "application/json": ["json", "application/json"],
+        "application/vnd.tiddlyweb+json": ["json", "application/json"],
+    },
+    "default_serializer": "text/html",
+    "extractors": ["http_basic", "simple_cookie"],
+    "auth_systems": ["cookie_form"],
+    "secret": "this should come from a file",
+    "urls_map": "tiddlyweb/urls.map",
+    "bag_create_policy": "",  # ANY (authenticated user)
+    # or ADMIN (role) or '' (all can create)
+    "recipe_create_policy": "",  # ANY or ADMIN or ''
+    "log_level": "INFO",
+    "log_file": "./tiddlyweb.log",
+    "css_uri": "",
+    "wikitext.default_renderer": "raw",
+    "wikitext.type_render_map": {},
+    "wsgi_server": "tiddlyweb.web.serve",
+    "root_dir": "",
+    "special_bag_detectors": [],
+    "collections.use_memory": False,
+}
 
 
 @pytest.fixture
