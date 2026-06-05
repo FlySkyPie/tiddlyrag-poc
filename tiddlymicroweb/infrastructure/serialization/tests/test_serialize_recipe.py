@@ -1,8 +1,9 @@
 """
 Test turning a recipe into other forms.
 """
+import pytest
 
-from tiddlyweb.model.recipe import Recipe
+from ...recipe.entity import RecipeEntity
 from tiddlyweb.serializer import Serializer
 
 # --- Test Data & Expected Outputs ---
@@ -24,10 +25,10 @@ EXPECTED_HTML_STRING = """<div id="recipedesc" class="description">Courage of Ba
 # --- Fixtures ---
 
 
-@serializers_fixture
+@pytest.fixture
 def base_recipe():
     """Provides a fresh recipe pre-populated with a standard recipe list."""
-    recipe = Recipe(name='testrecipe')
+    recipe = RecipeEntity(name='testrecipe')
     recipe.set_recipe(RECIPE_LIST)
     return recipe
 
@@ -36,7 +37,7 @@ def base_recipe():
 
 
 def test_simple_recipe():
-    recipe = Recipe('other')
+    recipe = RecipeEntity('other')
     recipe.set_recipe([('bagbuzz', '')])
     recipe.policy.manage = ['a']
     recipe.policy.read = ['b']
@@ -48,21 +49,21 @@ def test_simple_recipe():
     serializer.object = recipe
     string = serializer.to_string()
 
-    new_recipe = Recipe('other')
+    new_recipe = RecipeEntity('other')
     serializer.object = new_recipe
     serializer.from_string(string)
 
     assert recipe.get_recipe() == new_recipe.get_recipe()
 
     # Verify unequal recipes act as expected
-    recipe = Recipe('other')
+    recipe = RecipeEntity('other')
     recipe.set_recipe([('bagboom', '')])
     assert recipe != new_recipe
 
 
 def test_json_recipe():
     """JSON serializer roundtrips successfully."""
-    recipe = Recipe('other')
+    recipe = RecipeEntity('other')
     recipe.set_recipe([('bagbuzz', '')])
     recipe.policy.manage = ['a']
     recipe.policy.read = ['b']
@@ -74,7 +75,7 @@ def test_json_recipe():
     serializer.object = recipe
     string = serializer.to_string()
 
-    other_recipe = Recipe('other')
+    other_recipe = RecipeEntity('other')
     serializer.object = other_recipe
     serializer.from_string(string)
 

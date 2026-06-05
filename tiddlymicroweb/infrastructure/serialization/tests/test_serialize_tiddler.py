@@ -7,7 +7,9 @@ import simplejson
 import pytest
 
 from tiddlyweb.model.tiddler import Tiddler
-from tiddlyweb.serializer import Serializer, TiddlerFormatError
+from ...tiddler.entity import TiddlerEntity
+from tiddlyweb.serializer import Serializer
+from ..errors import TiddlerFormatError
 from tiddlyweb.config import config
 
 
@@ -38,7 +40,7 @@ EXPECTED_JSON_STRING = (
 @pytest.fixture
 def base_tiddler():
     """Provides a basic populated Tiddler instance."""
-    tiddler = Tiddler('test tiddler')
+    tiddler = TiddlerEntity('test tiddler')
     tiddler.bag = 'snoop'
     tiddler.modifier = 'test@example.com'
     tiddler.tags = ['foobar', 'foo bar']
@@ -58,7 +60,7 @@ def test_generated_txt_string(base_tiddler):
 
 def test_bad_string_raises():
     serializer = Serializer('text')
-    serializer.object = Tiddler('foobar')
+    serializer.object = TiddlerEntity('foobar')
 
     with pytest.raises(TiddlerFormatError):
         serializer.from_string(BAD_STRING)
