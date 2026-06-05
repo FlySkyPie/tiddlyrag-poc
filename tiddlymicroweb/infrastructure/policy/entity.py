@@ -12,6 +12,7 @@ from tiddlymicroweb.infrastructure.policy.errors import (
     UserRequiredError,
 )
 
+from .entity_utils import EntityUtils
 
 class PolicyEntity(PolicyModel, PolicyOperations):
     """
@@ -51,21 +52,21 @@ class PolicyEntity(PolicyModel, PolicyOperations):
 
         info_list = getattr(self, constraint)
 
-        if _no_constraint(info_list):
+        if EntityUtils.no_constraint(info_list):
             return True
 
         user_list = [x for x in info_list if not x.startswith('R:')]
 
         # always reject if the constraint is NONE
-        if _single_value_set(user_list, 'NONE'):
+        if EntityUtils.single_value_set(user_list, 'NONE'):
             raise ForbiddenError('%s may not %s' % (username, constraint))
 
-        if _user_valid(username, user_list):
+        if EntityUtils.user_valid(username, user_list):
             return True
 
         role_list = [x[2:] for x in info_list if x.startswith('R:')]
 
-        if _role_valid(roles, role_list):
+        if EntityUtils.role_valid(roles, role_list):
             return True
 
         # if the user is set to GUEST (meaning nobody in credentials)
@@ -97,49 +98,3 @@ class PolicyEntity(PolicyModel, PolicyOperations):
                 pass
         return matched_perms
 
-
-def _single_value_set(target_list: list, value: str) -> bool:
-    """
-    Return true if this constraint has only one value and it is
-    this one.
-    """
-    return len(target_list) == 1 and target_list[0] == value
-
-
-def _no_constraint(info_list: list) -> bool:
-    """
-    If there is no constraint set, then anything passes.
-    """
-    try:
-        if len(info_list) == 0:
-            return True
-    except TypeError:
-        # constraint not set (weirdness in DB)
-        return True
-
-    return False
-
-
-def _role_valid(roles: list, role_list: list) -> bool:
-    """
-    Return True if there is an intersection between the users roles
-    and any roles in the constraint.
-    """
-    if [role for role in roles if role in role_list]:
-        return True
-    return False
-
-
-def _user_valid(user_sign: str, user_list: list) -> bool:
-    """
-    If the user_sign is in the constraint or the constraint value
-    is ANY, return true.
-    """
-    if _single_value_set(user_list, 'ANY'):
-        if user_sign != 'GUEST':
-            return True
-
-    if user_sign in user_list:
-        return True
-
-    return False
