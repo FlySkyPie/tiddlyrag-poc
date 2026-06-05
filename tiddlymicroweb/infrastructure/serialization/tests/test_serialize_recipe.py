@@ -103,7 +103,10 @@ def test_json_recipe():
 
 
 def test_generated_html(base_recipe):
-    serializer = Serializer('html')
+    wikitext = WikitextFacade(WikitextHelper())
+    url_helper = MagicMock(spec=UrlHelperInterface)
+    helper = HtmlSerialization(wikitext, url_helper)
+    serializer = SerializationFacade(helper)
     base_recipe.desc = 'Courage of Bags'
     serializer.object = base_recipe
     string = serializer.to_string()
@@ -113,16 +116,22 @@ def test_generated_html(base_recipe):
 
 
 def test_text_list():
-    serializer = Serializer('text')
-    recipes = [Recipe(f'recipe{name}') for name in range(2)]
+    specialbag_mock = MagicMock(spec=SpecialBagInterface)
+    specialbag_mock.get_bag_retriever.return_value = None
+    helper = TextSerialization(specialbag_mock)
+    serializer = SerializationFacade(helper)
+    recipes = [RecipeEntity(f'recipe{name}') for name in range(2)]
     string = ''.join(serializer.list_recipes(recipes))
 
     assert string == 'recipe0\nrecipe1\n'
 
 
 def test_html_list():
-    serializer = Serializer('html')
-    recipes = [Recipe(f'recipe{name}') for name in range(2)]
+    wikitext = WikitextFacade(WikitextHelper())
+    url_helper = MagicMock(spec=UrlHelperInterface)
+    helper = HtmlSerialization(wikitext, url_helper)
+    serializer = SerializationFacade(helper)
+    recipes = [RecipeEntity(f'recipe{name}') for name in range(2)]
     string = ''.join(serializer.list_recipes(recipes))
 
     assert 'href="recipes/recipe0' in string
