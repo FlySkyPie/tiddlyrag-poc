@@ -17,7 +17,7 @@ from tiddlymicroweb.domain.serialization.protocols.facade import (
 )
 
 
-class Serializer(SerializationFacadeInterface):
+class SerializationFacade(SerializationFacadeInterface):
     """
     A Serializer is a facade to a Serialization which implements the
     :py:class:`tiddlyweb.serializations.SerializationInterface` to turn a
