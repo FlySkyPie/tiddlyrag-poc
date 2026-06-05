@@ -3,24 +3,37 @@ Tests for parts of control.py not otherwise covered by
 tests.
 """
 
+from unittest.mock import MagicMock
+from typing import Any
 import pytest
+
+from tiddlymicroweb.domain.protocols.specialbag import SpecialBagInterface
+from tiddlymicroweb.domain.filters.select import SelectFilter
+from tiddlymicroweb.domain.filters.sort import SortFilter
+from tiddlymicroweb.domain.filters.facade import FilterFacade
 
 from ..bag.entity import BagEntity
 from ..recipe.entity import RecipeEntity
 from ..tiddler.entity import TiddlerEntity
 from ..store.errors import NoBagError
+from ..serialization.facade import SerializationFacade
+from ..serialization.helpers.text import TextSerialization
+from ..store.facade import StoreFacade
+from ..store.helpers.mem_text import MemTextStoreHelper
 
-# TODO Using `OverlayResolver` replace :
-# determine_bag_for_tiddler,
-# get_tiddlers_from_recipe,
-# determine_bag_from_recipe,
-# readable_tiddlers_by_bag,
+from .resolver import OverlayResolver
 
 
 @pytest.fixture(scope="module")
 def test_env():
     """Sets up the module-level environment and store, and ensures cleanup after tests."""
-    environ = {"tiddlyweb.config": {}}
+    environ: Any = {"tiddlyweb.config": {}}
+
+    specialbag_mock = MagicMock(spec=SpecialBagInterface)
+    helper = TextSerialization(specialbag_mock)
+    serializer = SerializationFacade(helper)
+    store_helper = MemTextStoreHelper(serializer)
+    store = StoreFacade(store_helper)
 
     environ["tiddlyweb.store"] = store
 
@@ -28,15 +41,21 @@ def test_env():
 
 
 def test_determine_bag_for_tiddler():
+    mock_store = MagicMock()
+    select_filter = SelectFilter(mock_store)
+    sort_filter = SortFilter(mock_store)
+    filter_facade = FilterFacade(select_filter, sort_filter)
+    resolver = OverlayResolver(filter_facade)
+
     recipe = RecipeEntity("example")
     recipe.set_recipe([("bagone", ""), ("bagtwo", "select=title:monkey")])
 
     tiddler = TiddlerEntity("happy")
-    bag = determine_bag_for_tiddler(recipe, tiddler)
+    bag = resolver.determine_bag_for_tiddler(recipe, tiddler)
     assert bag.name == "bagone"
 
     tiddler = TiddlerEntity("monkey")
-    bag = determine_bag_for_tiddler(recipe, tiddler)
+    bag = resolver.determine_bag_for_tiddler(recipe, tiddler)
     assert bag.name == "bagtwo"
 
     recipe.set_recipe(
@@ -44,10 +63,16 @@ def test_determine_bag_for_tiddler():
     )
 
     with pytest.raises(NoBagError):
-        determine_bag_for_tiddler(recipe, tiddler)
+        resolver.determine_bag_for_tiddler(recipe, tiddler)
 
 
 def test_bag_object_in_recipe(test_env):
+    mock_store = MagicMock()
+    select_filter = SelectFilter(mock_store)
+    sort_filter = SortFilter(mock_store)
+    filter_facade = FilterFacade(select_filter, sort_filter)
+    resolver = OverlayResolver(filter_facade)
+
     store = test_env["store"]
     environ = test_env["environ"]
 
@@ -60,7 +85,7 @@ def test_bag_object_in_recipe(test_env):
     recipe = RecipeEntity("heyo")
     recipe.set_recipe([(bag, "")])
     recipe.store = store
-    tiddlers = list(get_tiddlers_from_recipe(recipe, environ))
+    tiddlers = list(resolver.get_tiddlers_from_recipe(recipe, environ))
 
     assert len(tiddlers) == 1
     assert tiddlers[0].title == "swell"
@@ -68,6 +93,12 @@ def test_bag_object_in_recipe(test_env):
 
 
 def test_index_query_in_recipe(test_env):
+    mock_store = MagicMock()
+    select_filter = SelectFilter(mock_store)
+    sort_filter = SortFilter(mock_store)
+    filter_facade = FilterFacade(select_filter, sort_filter)
+    resolver = OverlayResolver(filter_facade)
+
     store = test_env["store"]
     environ = test_env["environ"]
 
@@ -82,21 +113,27 @@ def test_index_query_in_recipe(test_env):
 
     tiddler = TiddlerEntity("swell")
     with pytest.raises(ImportError):
-        determine_bag_from_recipe(recipe, tiddler, environ)
+        resolver.determine_bag_from_recipe(recipe, tiddler, environ)
 
-    bag = determine_bag_from_recipe(recipe, tiddler, environ)
+    bag = resolver.determine_bag_from_recipe(recipe, tiddler, environ)
     assert bag.name == "fwoop"
 
     tiddler = TiddlerEntity("dwell")
-    bag = determine_bag_from_recipe(recipe, tiddler, environ)
+    bag = resolver.determine_bag_from_recipe(recipe, tiddler, environ)
     assert bag.name == "noop"
 
     tiddler = TiddlerEntity("carnaby")  # nowhere
     with pytest.raises(NoBagError):
-        determine_bag_from_recipe(recipe, tiddler, environ)
+        resolver.determine_bag_from_recipe(recipe, tiddler, environ)
 
 
 def test_readable_tiddlers_by_bag(test_env):
+    mock_store = MagicMock()
+    select_filter = SelectFilter(mock_store)
+    sort_filter = SortFilter(mock_store)
+    filter_facade = FilterFacade(select_filter, sort_filter)
+    resolver = OverlayResolver(filter_facade)
+
     store = test_env["store"]
 
     bagone = BagEntity("cdentread")
@@ -117,7 +154,7 @@ def test_readable_tiddlers_by_bag(test_env):
         tiddlers.append(tiddler)
 
     usersign = {"name": "cdent", "roles": []}
-    readable = list(readable_tiddlers_by_bag(store, tiddlers, usersign))
+    readable = list(resolver.readable_tiddlers_by_bag(store, tiddlers, usersign))
     assert [tiddler.title for tiddler in readable] == [
         "tiddler1",
         "tiddler3",
@@ -127,7 +164,7 @@ def test_readable_tiddlers_by_bag(test_env):
     ]
 
     usersign = {"name": "fnd", "roles": []}
-    readable = list(readable_tiddlers_by_bag(store, tiddlers, usersign))
+    readable = list(resolver.readable_tiddlers_by_bag(store, tiddlers, usersign))
     assert [tiddler.title for tiddler in readable] == [
         "tiddler2",
         "tiddler3",
@@ -137,7 +174,7 @@ def test_readable_tiddlers_by_bag(test_env):
     ]
 
     usersign = {"name": "GUEST", "roles": []}
-    readable = list(readable_tiddlers_by_bag(store, tiddlers, usersign))
+    readable = list(resolver.readable_tiddlers_by_bag(store, tiddlers, usersign))
     assert [tiddler.title for tiddler in readable] == [
         "tiddler3",
         "tiddler6",
