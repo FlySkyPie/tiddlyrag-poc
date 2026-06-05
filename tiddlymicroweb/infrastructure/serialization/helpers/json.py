@@ -15,8 +15,8 @@ from ..errors import TiddlerFormatError, BagFormatError, RecipeFormatError
 
 from ...bag.entity import BagEntity
 from ...policy.entity import PolicyEntity
-from tiddlyweb.util import binary_tiddler, renderable
-from tiddlyweb.wikitext import render_wikitext
+from ...tiddler.entity_utils import EntityUtils as TiddlerUtils
+from ...wikitext.facade import WikitextFacade
 from ...store.errors import StoreError
 from tiddlyweb.web.util import tiddler_url
 
@@ -26,9 +26,14 @@ class JsonSerialization(SerializationInterface):
     Turn entities and collections thereof to and from ``JSON``.
     """
 
-    def __init__(self, environ=None):
+    def __init__(
+        self,
+        wikitext: WikitextFacade,
+        environ=None,
+    ):
         if environ is None:
             environ = {}
+        self.wikitext = wikitext
         self.environ = environ
 
     def list_recipes(self, recipes):
@@ -68,7 +73,10 @@ class JsonSerialization(SerializationInterface):
             pass
 
         return simplejson.dumps(
-            [self._tiddler_dict(tiddler, fat, render) for tiddler in tiddlers]
+            [
+                self._tiddler_dict(tiddler, bool(fat), bool(render))
+                for tiddler in tiddlers
+            ]
         )
 
     def recipe_as(self, recipe):
@@ -78,7 +86,7 @@ class JsonSerialization(SerializationInterface):
         <tiddlyweb.model.policy.Policy>`.
         """
         policy_dict = dict(
-            [(key, getattr(recipe.policy, key)) for key in Policy.attributes]
+            [(key, getattr(recipe.policy, key)) for key in PolicyEntity.attributes]
         )
         return simplejson.dumps(
             dict(desc=recipe.desc, policy=policy_dict, recipe=recipe.get_recipe())
@@ -130,7 +138,7 @@ class JsonSerialization(SerializationInterface):
             )
 
         if info.get("policy", {}):
-            bag.policy = Policy()
+            bag.policy = PolicyEntity()
             for key, value in info["policy"].items():
                 bag.policy.__setattr__(key, value)
         bag.desc = info.get("desc", "")
@@ -157,7 +165,7 @@ class JsonSerialization(SerializationInterface):
         except ValueError:
             pass
 
-        tiddler_dict = self._tiddler_dict(tiddler, fat=fat, render=render)
+        tiddler_dict = self._tiddler_dict(tiddler, fat=bool(fat), render=bool(render))
         return simplejson.dumps(tiddler_dict)
 
     def as_tiddler(self, tiddler, input_string):
@@ -184,7 +192,7 @@ class JsonSerialization(SerializationInterface):
         for key, value in dict_from_input.items():
             if value is not None and key in accepted_keys:
                 setattr(tiddler, key, value)
-        if binary_tiddler(tiddler):
+        if TiddlerUtils.binary_tiddler(tiddler):
             try:
                 tiddler.text = b64decode(tiddler.text)
             except (TypeError, ValueError) as exc:
@@ -210,14 +218,14 @@ class JsonSerialization(SerializationInterface):
         wanted_info["uri"] = tiddler_url(self.environ, tiddler)
         if fat:
             if tiddler.text:
-                if binary_tiddler(tiddler):
+                if TiddlerUtils.binary_tiddler(tiddler):
                     wanted_info["text"] = b64encode(tiddler.text)
                 else:
                     wanted_info["text"] = tiddler.text
             else:
                 wanted_info["text"] = ""
-        if render and renderable(tiddler, self.environ):
-            wanted_info["render"] = render_wikitext(tiddler, self.environ)
+        if render and TiddlerUtils.renderable(tiddler, self.environ):
+            wanted_info["render"] = self.wikitext.render_wikitext(tiddler, self.environ)
         return wanted_info
 
     def _tiddler_permissions(self, tiddler):
