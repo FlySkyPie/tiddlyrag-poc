@@ -7,6 +7,7 @@ import simplejson
 import pytest
 
 from ...tiddler.entity import TiddlerEntity
+# TODO replace Serializer with SerializationFacade
 from tiddlyweb.serializer import Serializer
 from ..errors import TiddlerFormatError
 
