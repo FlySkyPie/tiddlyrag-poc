@@ -204,6 +204,12 @@ class JsonSerialization(SerializationInterface):
                 )
         return tiddler
 
+    def as_tags(self, string):
+        raise Exception("Not support")
+
+    def tags_as(self, tags) -> str:
+        raise Exception("Not support")
+
     def _tiddler_dict(self, tiddler, fat=False, render=False):
         """
         Select fields from a tiddler to create

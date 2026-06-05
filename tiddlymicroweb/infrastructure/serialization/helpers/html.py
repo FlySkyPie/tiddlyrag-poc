@@ -266,6 +266,21 @@ class HtmlSerialization(SerializationInterface):
             + self._footer()
         )
 
+    def as_bag(self, bag, input_string):
+        raise Exception("Not support")
+
+    def as_tags(self, string):
+        raise Exception("Not support")
+
+    def tags_as(self, tags) -> str:
+        raise Exception("Not support")
+
+    def as_recipe(self, recipe, input_string):
+        raise Exception("Not support")
+
+    def as_tiddler(self, tiddler, input_string):
+        raise Exception("Not support")
+
     def _server_prefix(self):
         """
         Return the string that is the server prefix,

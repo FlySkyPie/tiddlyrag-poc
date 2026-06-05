@@ -5,26 +5,41 @@ Test turning a bag into other forms.
 import pytest
 import simplejson
 
+from tiddlymicroweb.domain.protocols.url_helper import UrlHelperInterface
+from tiddlymicroweb.domain.protocols.specialbag import SpecialBagInterface
+
 from ..facade import SerializationFacade
 from ..helpers.html import HtmlSerialization
 from ..helpers.json import JsonSerialization
 from ..helpers.text import TextSerialization
 from ...bag.entity import BagEntity
-# from tiddlyweb.config import config
+from ...tiddler.entity import TiddlerEntity
+from ...collection.tiddlers import TiddlersEntity
+from ...wikitext.facade import WikitextFacade
+from ...wikitext.helpers.raw import WikitextHelper
 
-from .fixtures import bagfour, tiddler_collection, reset_textstore
 
-bagfour = BagEntity(name='bagfour')
-tiddler_collection = Tiddlers()
+bagfour = BagEntity(name="bagfour")
+
+TiddlerOne = TiddlerEntity("TiddlerOne")
+TiddlerOne.modifier = "AuthorOne"
+TiddlerOne.text = "c tiddler one content"
+TiddlerOne.tags = ["tagone", "tagtwo"]
+
+TiddlerTwo = TiddlerEntity("TiddlerTwo")
+TiddlerTwo.modifier = "AuthorTwo"
+TiddlerTwo.text = "b tiddler two content"
+
+TiddlerThree = TiddlerEntity("TiddlerThree")
+TiddlerThree.modifier = "AuthorThree"
+TiddlerThree.text = "a tiddler three content"
+TiddlerThree.tags = ["tagone", "tagthree"]
+
+tiddlers = [TiddlerOne, TiddlerTwo, TiddlerThree]
+tiddler_collection = TiddlersEntity()
 for tiddler in tiddlers:
-    tiddler.bag = u'bagfour'
+    tiddler.bag = "bagfour"
     tiddler_collection.add(tiddler)
-
-
-@pytest.fixture(scope="module", autouse=True)
-def setup_store():
-    """Automatically resets the textstore before running module tests."""
-    reset_textstore()
 
 
 @pytest.fixture
@@ -36,9 +51,10 @@ def revision_collection():
 
 
 def test_generate_json():
-    wikitext: WikitextFacade
-    url_helper: UrlHelperInterface
-    helper = JsonSerialization()
+    wikitext = WikitextFacade(WikitextHelper())
+    # TODO: Mock UrlHelperInterface
+    url_helper: UrlHelperInterface = None
+    helper = JsonSerialization(wikitext, url_helper)
     serializer = SerializationFacade(helper)
     bagfour.desc = "a tasty little bag"
     bagfour.policy.manage = ["NONE"]
@@ -52,7 +68,9 @@ def test_generate_json():
 
 
 def test_generated_string():
-    helper = TextSerialization()
+    #  TODO Mock `specialbag`
+    specialbag: SpecialBagInterface = None
+    helper = TextSerialization(specialbag)
     serializer = SerializationFacade(helper)
     string = "".join(serializer.list_tiddlers(tiddler_collection))
 
@@ -62,7 +80,9 @@ def test_generated_string():
 
 
 def test_generated_string_with_revbag(revision_collection):
-    helper = TextSerialization()
+    #  TODO Mock `specialbag`
+    specialbag: SpecialBagInterface = None
+    helper = TextSerialization(specialbag)
     serializer = SerializationFacade(helper)
     string = "".join(serializer.list_tiddlers(revision_collection))
 
@@ -74,7 +94,10 @@ def test_generated_string_with_revbag(revision_collection):
 
 
 def test_generated_html():
-    helper = HtmlSerialization()
+    wikitext = WikitextFacade(WikitextHelper())
+    # TODO: Mock UrlHelperInterface
+    url_helper: UrlHelperInterface = None
+    helper = HtmlSerialization(wikitext, url_helper)
     serializer = SerializationFacade(helper)
     string = serializer.list_tiddlers(tiddler_collection)
 
@@ -84,11 +107,50 @@ def test_generated_html():
 
 
 def test_generated_html_with_prefix():
-    new_config = config.copy()
+    new_config = {
+        "system_plugins": [],
+        "twanager_plugins": [],
+        "server_store": ["text", {"store_root": "store"}],
+        "server_request_filters": [],
+        "server_response_filters": [],
+        "server_host": {"scheme": "http", "host": "0.0.0.0", "port": "8080"},
+        "server_prefix": "",
+        "extension_types": {
+            "txt": "text/plain",
+            "html": "text/html",
+            "json": "application/vnd.tiddlyweb+json",
+        },
+        "serializers": {
+            "text/html": ["html", "text/html; charset=UTF-8"],
+            "text/plain": ["text", "text/plain; charset=UTF-8"],
+            "application/json": ["json", "application/json"],
+            "application/vnd.tiddlyweb+json": ["json", "application/json"],
+        },
+        "default_serializer": "text/html",
+        "extractors": ["http_basic", "simple_cookie"],
+        "auth_systems": ["cookie_form"],
+        "secret": "this should come from a file",
+        "urls_map": "tiddlyweb/urls.map",
+        "bag_create_policy": "",  # ANY (authenticated user)
+        # or ADMIN (role) or '' (all can create)
+        "recipe_create_policy": "",  # ANY or ADMIN or ''
+        "log_level": "INFO",
+        "log_file": "./tiddlyweb.log",
+        "css_uri": "",
+        "wikitext.default_renderer": "raw",
+        "wikitext.type_render_map": {},
+        "wsgi_server": "tiddlyweb.web.serve",
+        "root_dir": "",
+        "special_bag_detectors": [],
+        "collections.use_memory": False,
+    }
     new_config["server_prefix"] = "/salacious"
     environ = {"tiddlyweb.config": new_config}
 
-    helper = HtmlSerialization()
+    wikitext = WikitextFacade(WikitextHelper())
+    # TODO: Mock UrlHelperInterface
+    url_helper: UrlHelperInterface = None
+    helper = HtmlSerialization(wikitext, url_helper, environ)
     serializer = SerializationFacade(helper, environ)
     string = serializer.list_tiddlers(tiddler_collection)
 
@@ -99,7 +161,10 @@ def test_generated_html_with_prefix():
 
 
 def test_json_to_bag():
-    helper = JsonSerialization()
+    wikitext = WikitextFacade(WikitextHelper())
+    # TODO: Mock UrlHelperInterface
+    url_helper: UrlHelperInterface = None
+    helper = HtmlSerialization(wikitext, url_helper)
     serializer = SerializationFacade(helper)
     payload = {
         "policy": {"read": ["user1"], "manage": ["NONE"]},
@@ -118,7 +183,9 @@ def test_json_to_bag():
 
 
 def test_text_list():
-    helper = TextSerialization()
+    #  TODO Mock `specialbag`
+    specialbag: SpecialBagInterface = None
+    helper = TextSerialization(specialbag)
     serializer = SerializationFacade(helper)
     bags = [BagEntity(f"bag{i}") for i in range(2)]
     string = "".join(serializer.list_bags(bags))
