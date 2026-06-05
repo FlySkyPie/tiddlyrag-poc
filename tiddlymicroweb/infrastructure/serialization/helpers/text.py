@@ -3,18 +3,24 @@
 for plain text.
 """
 
-import simplejson
-
+from urllib.parse import quote, unquote
 from base64 import b64encode, b64decode
 
-from tiddlyweb.model.tiddler import Tiddler
-from tiddlyweb.specialbag import get_bag_retriever
-from tiddlyweb.serializer import TiddlerFormatError
-from tiddlyweb.serializations import SerializationInterface
-from tiddlyweb.model.policy import Policy
-from tiddlyweb.util import binary_tiddler
+import simplejson
 
-from tiddlyweb.fixups import quote, unquote, basestring, unicode
+from ...tiddler.entity import TiddlerEntity
+
+from tiddlymicroweb.domain.protocols.specialbag import SpecialBagInterface
+from ..errors import TiddlerFormatError
+from tiddlymicroweb.domain.serialization.protocols.serialization import (
+    SerializationInterface,
+)
+from ...policy.entity import PolicyEntity
+from ...tiddler.entity_utils import EntityUtils as TiddlerUtils
+
+
+def unicode(input, encoding=None):
+    return str(input)
 
 
 class TextSerialization(SerializationInterface):
@@ -25,27 +31,31 @@ class TextSerialization(SerializationInterface):
     :py:class:`Store <tiddlyweb.store.Store>`.
     """
 
-    def __init__(self, environ=None):
+    def __init__(self, specialbag: SpecialBagInterface, environ=None):
         if environ is None:
             environ = {}
         self.environ = environ
+        self.specialbag = specialbag
 
-    tiddler_members = [field for field in Tiddler.data_members if field not in
-            ['title', 'text', 'fields']]
+    tiddler_members = [
+        field
+        for field in TiddlerEntity.data_members
+        if field not in ["title", "text", "fields"]
+    ]
 
     def list_recipes(self, recipes):
         """
         Return a linefeed separated list of :py:class:`recipe
         <tiddlyweb.model.recipe.Recipe>` names in the ``recipes`` list.
         """
-        return ('%s\n' % recipe.name for recipe in recipes)
+        return ("%s\n" % recipe.name for recipe in recipes)
 
     def list_bags(self, bags):
         """
         Return a linefeed separated list of :py:class:`bag
         <tiddlyweb.model.bag.Bag>` names in the ``bags`` list.
         """
-        return ('%s\n' % bag.name for bag in bags)
+        return ("%s\n" % bag.name for bag in bags)
 
     def list_tiddlers(self, tiddlers):
         """
@@ -56,7 +66,7 @@ class TextSerialization(SerializationInterface):
         revision identifier.
         """
         tiddlers.store = None
-        if hasattr(tiddlers, 'is_revisions') and tiddlers.is_revisions:
+        if hasattr(tiddlers, "is_revisions") and tiddlers.is_revisions:
             for tiddler in tiddlers:
                 yield "%s:%s\n" % (tiddler.title, tiddler.revision)
         else:
@@ -68,22 +78,25 @@ class TextSerialization(SerializationInterface):
         """
         Dump a :py:class:`recipe <tiddlyweb.model.recipe.Recipe>` as text.
         """
-        policy_dict = dict([(key, getattr(recipe.policy, key)) for
-                key in Policy.attributes])
-        lines = ['desc: %s' % recipe.desc, 'policy: %s' %
-                simplejson.dumps(policy_dict), '']
+        policy_dict = dict(
+            [(key, getattr(recipe.policy, key)) for key in PolicyEntity.attributes]
+        )
+        lines = [
+            "desc: %s" % recipe.desc,
+            "policy: %s" % simplejson.dumps(policy_dict),
+            "",
+        ]
 
         for bag, filter_string in recipe.get_recipe():
-            line = ''
-            if not get_bag_retriever(self.environ, bag):
+            line = ""
+            if not self.specialbag.get_bag_retriever(self.environ, bag):
                 # If there is a retriever for this bag name then
                 # we want to write its name straight.
-                line += '/bags/%s/tiddlers' % quote(
-                        bag.encode('utf-8'), safe='')
+                line += "/bags/%s/tiddlers" % quote(bag.encode("utf-8"), safe="")
             else:
                 line += bag
             if filter_string:
-                line += '?%s' % filter_string
+                line += "?%s" % filter_string
             lines.append(line)
 
         return "\n".join(lines)
@@ -98,10 +111,10 @@ class TextSerialization(SerializationInterface):
             """
             Parse recipe headers from text.
             """
-            headers = header.split('\n')
-            for field, value in [x.split(': ', 1) for x in headers]:
-                if field == 'policy':
-                    recipe.policy = Policy()
+            headers = header.split("\n")
+            for field, value in [x.split(": ", 1) for x in headers]:
+                if field == "policy":
+                    recipe.policy = PolicyEntity()
                     info = simplejson.loads(value)
                     for key, value in info.items():
                         recipe.policy.__setattr__(key, value)
@@ -109,13 +122,13 @@ class TextSerialization(SerializationInterface):
                     setattr(recipe, field, value)
 
         try:
-            header, body = input_string.rstrip().split('\n\n', 1)
+            header, body = input_string.rstrip().split("\n\n", 1)
             _handle_headers(recipe, header)
         except ValueError:
             body = input_string.rstrip()
-            if body.startswith('desc:'):
+            if body.startswith("desc:"):
                 header = body
-                body = ''
+                body = ""
                 _handle_headers(recipe, header)
 
         recipe_lines = self._recipe_lines(body)
@@ -143,23 +156,23 @@ class TextSerialization(SerializationInterface):
                 continue
 
             value = getattr(tiddler, member)
-            if member == 'tags':  # XXX: special-casing
-                value = self.tags_as(tiddler.tags).replace('\n', '\\n')
+            if member == "tags":  # XXX: special-casing
+                value = self.tags_as(tiddler.tags).replace("\n", "\\n")
 
             if value or not omit_empty:
                 if value is None:
-                    value = ''
-                headers.append('%s: %s' % (member, value))
+                    value = ""
+                headers.append("%s: %s" % (member, value))
 
         custom_fields = self.fields_as(tiddler)
         headers.extend(custom_fields)
 
-        if binary_tiddler(tiddler):
-            body = b64encode(tiddler.text).decode('UTF-8')
+        if TiddlerUtils.binary_tiddler(tiddler):
+            body = b64encode(tiddler.text).decode("UTF-8")
         else:
             body = tiddler.text
 
-        return '%s\n\n%s\n' % ('\n'.join(headers), body)
+        return "%s\n\n%s\n" % ("\n".join(headers), body)
 
     def fields_as(self, tiddler):
         """
@@ -171,14 +184,15 @@ class TextSerialization(SerializationInterface):
             try:
                 if hasattr(tiddler, key):
                     raise TiddlerFormatError(
-                            'reserved key "%s" in fields of tiddler: %s'
-                            % (key, tiddler.title))
+                        'reserved key "%s" in fields of tiddler: %s'
+                        % (key, tiddler.title)
+                    )
             except UnicodeEncodeError:
                 pass
             # XXX: TiddlyWiki legacy remnant?
-            if not key.startswith('server.'):
+            if not key.startswith("server."):
                 value = unicode(tiddler.fields[key])
-                fields.append('%s: %s' % (key, value.replace('\n', '\\n')))
+                fields.append("%s: %s" % (key, value.replace("\n", "\\n")))
         return fields
 
     def as_tiddler(self, tiddler, input_string):
@@ -187,34 +201,35 @@ class TextSerialization(SerializationInterface):
         <tiddlyweb.model.tiddler.Tiddler>` into a tiddler object.
         """
         try:
-            header, text = input_string.split('\n\n', 1)
+            header, text = input_string.split("\n\n", 1)
             tiddler.text = text.rstrip()
-            headers = header.split('\n')
+            headers = header.split("\n")
 
-            for field, value in [x.split(': ', 1) for x in headers]:
-                if value == '':
+            for field, value in [x.split(": ", 1) for x in headers]:
+                if value == "":
                     continue
                 try:
                     if hasattr(tiddler, field):
                         setattr(tiddler, field, value)
                     else:
-                        tiddler.fields[field] = value.replace('\\n', '\n')
+                        tiddler.fields[field] = value.replace("\\n", "\n")
                 except UnicodeEncodeError:
-                    tiddler.fields[field] = value.replace('\\n', '\n')
+                    tiddler.fields[field] = value.replace("\\n", "\n")
         except ValueError as exc:
-            raise TiddlerFormatError('bad headers in tiddler: %s, %s' %
-                    (tiddler.title, exc))
+            raise TiddlerFormatError(
+                "bad headers in tiddler: %s, %s" % (tiddler.title, exc)
+            )
 
         # In some strange situations tiddler.tags will not
         # be a string here, so will still have its default
         # value of [], which we want to keep.
-        if isinstance(tiddler.tags, basestring):
+        if isinstance(tiddler.tags, str):
             tag_string = tiddler.tags
             if tag_string:
                 tiddler.tags = self.as_tags(tag_string)
 
         # If this is a binary tiddler, clean up.
-        if binary_tiddler(tiddler):
+        if TiddlerUtils.binary_tiddler(tiddler):
             tiddler.text = b64decode(tiddler.text.lstrip().rstrip())
 
         return tiddler
@@ -227,16 +242,16 @@ class TextSerialization(SerializationInterface):
         """
         recipe_lines = []
         if len(body):
-            lines = body.rstrip().split('\n')
+            lines = body.rstrip().split("\n")
             for line in lines:
-                if '?' in line:
-                    bag, query_string = line.split('?')
+                if "?" in line:
+                    bag, query_string = line.split("?")
                     filter_string = query_string
                 else:
                     bag = line
-                    filter_string = ''
-                if bag.startswith('/bags/'):
-                    bagname = bag.split('/')[2]
+                    filter_string = ""
+                if bag.startswith("/bags/"):
+                    bagname = bag.split("/")[2]
                     bagname = unquote(bagname)
                 else:
                     bagname = bag
