@@ -1,6 +1,6 @@
 from re import compile as re_compile
 
-from datetime import datetime
+from datetime import UTC, datetime
 from time import strptime
 
 
@@ -14,7 +14,7 @@ class EntityUtils:
         """
         Translate the current UTC time into a TiddlyWiki conformat timestring.
         """
-        time_object = datetime.utcnow()
+        time_object = datetime.now(UTC)
         return unicode(time_object.strftime("%Y%m%d%H%M%S"))
 
     @staticmethod
