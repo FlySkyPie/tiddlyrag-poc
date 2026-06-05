@@ -53,8 +53,7 @@ def revision_collection():
 
 def test_generate_json():
     wikitext = WikitextFacade(WikitextHelper())
-    # TODO: Mock UrlHelperInterface
-    url_helper: UrlHelperInterface = None
+    url_helper = MagicMock(spec=UrlHelperInterface)
     helper = JsonSerialization(wikitext, url_helper)
     serializer = SerializationFacade(helper)
     bagfour.desc = "a tasty little bag"
@@ -94,8 +93,8 @@ def test_generated_string_with_revbag(revision_collection):
 
 def test_generated_html():
     wikitext = WikitextFacade(WikitextHelper())
-    # TODO: Mock UrlHelperInterface
-    url_helper: UrlHelperInterface = None
+    url_helper = MagicMock(spec=UrlHelperInterface)
+    url_helper.tiddler_url.return_value = "/bags/bagfour/tiddlers/TiddlerOne"
     helper = HtmlSerialization(wikitext, url_helper)
     serializer = SerializationFacade(helper)
     string = serializer.list_tiddlers(tiddler_collection)
@@ -147,8 +146,8 @@ def test_generated_html_with_prefix():
     environ = {"tiddlyweb.config": new_config}
 
     wikitext = WikitextFacade(WikitextHelper())
-    # TODO: Mock UrlHelperInterface
-    url_helper: UrlHelperInterface = None
+    url_helper = MagicMock(spec=UrlHelperInterface)
+    url_helper.tiddler_url.return_value = "/salacious/bags/bagfour/tiddlers/TiddlerOne"
     helper = HtmlSerialization(wikitext, url_helper, environ)
     serializer = SerializationFacade(helper, environ)
     string = serializer.list_tiddlers(tiddler_collection)
@@ -161,8 +160,7 @@ def test_generated_html_with_prefix():
 
 def test_json_to_bag():
     wikitext = WikitextFacade(WikitextHelper())
-    # TODO: Mock UrlHelperInterface
-    url_helper: UrlHelperInterface = None
+    url_helper = MagicMock(spec=UrlHelperInterface)
     helper = HtmlSerialization(wikitext, url_helper)
     serializer = SerializationFacade(helper)
     payload = {
@@ -194,8 +192,7 @@ def test_text_list():
 
 def test_html_list():
     wikitext = WikitextFacade(WikitextHelper())
-    # TODO: Mock UrlHelperInterface
-    url_helper: UrlHelperInterface = None
+    url_helper = MagicMock(spec=UrlHelperInterface)
     helper = HtmlSerialization(wikitext, url_helper)
     serializer = SerializationFacade(helper)
     bags = [BagEntity(f"bag{i}") for i in range(2)]
