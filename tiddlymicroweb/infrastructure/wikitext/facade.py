@@ -22,39 +22,20 @@ module of the same type described above.
 The renderer module has a function ``render``.
 """
 
-DEFAULT_RENDERER = 'raw'
+from tiddlymicroweb.domain.wikitext.protocols.facade import WikitextFacadeInterface
+from tiddlymicroweb.domain.wikitext.protocols.helper import WikitextHelperInterface
 
 
-def render_wikitext(tiddler=None, environ=None):
-    """
-    Take a :py:class:`tiddler <tiddlyweb.model.tiddler.Tiddler>`
-    and render wikitext in ``tiddler.text`` to some kind of HTML format.
-    """
-    if environ is None:
-        environ = {}
-    renderer_name = _determine_renderer(tiddler, environ)
-    try:
-        imported_module = __import__('tiddlyweb.wikitext.%s' % renderer_name,
-                {}, {}, ['render'])
-    except ImportError as err:
-        err1 = err
-        try:
-            imported_module = __import__(renderer_name, {}, {}, ['render'])
-        except ImportError as err:
-            raise ImportError("couldn't load module for %s: %s, %s" %
-                    (renderer_name, err, err1))
-    return imported_module.render(tiddler, environ)
+class WikitextFacade(WikitextFacadeInterface):
 
+    def __init__(self, helper: WikitextHelperInterface) -> None:
+        super().__init__()
+        self.helper = helper
 
-def _determine_renderer(tiddler, environ):
-    """
-    Inspect ``tiddlyweb.config`` to determine which wikitext renderer
-    should be used for this tiddler.
-    """
-    config = environ.get('tiddlyweb.config', {})
-    try:
-        if tiddler.type and tiddler.type != 'None':
-            return config['wikitext.type_render_map'][tiddler.type]
-    except KeyError:
-        pass
-    return config.get('wikitext.default_renderer', DEFAULT_RENDERER)
+    def render_wikitext(self, tiddler=None, environ=None):
+        """
+        Take a :py:class:`tiddler <tiddlyweb.model.tiddler.Tiddler>`
+        and render wikitext in ``tiddler.text`` to some kind of HTML format.
+        """
+
+        return self.helper.render(tiddler, environ)
