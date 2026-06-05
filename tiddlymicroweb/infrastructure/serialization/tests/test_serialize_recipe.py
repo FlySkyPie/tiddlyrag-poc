@@ -103,12 +103,27 @@ def test_json_recipe():
 
 
 def test_generated_html(base_recipe):
-    wikitext = WikitextFacade(WikitextHelper())
-    url_helper = MagicMock(spec=UrlHelperInterface)
-    helper = HtmlSerialization(wikitext, url_helper)
-    serializer = SerializationFacade(helper)
+    serializer = Serializer('html')
     base_recipe.desc = 'Courage of Bags'
     serializer.object = base_recipe
     string = serializer.to_string()
 
     assert EXPECTED_HTML_STRING in string
+    assert EXPECTED_HTML_STRING in f'{serializer}'
+
+
+def test_text_list():
+    serializer = Serializer('text')
+    recipes = [Recipe(f'recipe{name}') for name in range(2)]
+    string = ''.join(serializer.list_recipes(recipes))
+
+    assert string == 'recipe0\nrecipe1\n'
+
+
+def test_html_list():
+    serializer = Serializer('html')
+    recipes = [Recipe(f'recipe{name}') for name in range(2)]
+    string = ''.join(serializer.list_recipes(recipes))
+
+    assert 'href="recipes/recipe0' in string
+    assert 'href="recipes/recipe1' in string
