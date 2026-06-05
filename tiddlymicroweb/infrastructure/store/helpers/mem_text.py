@@ -4,6 +4,7 @@ import simplejson
 from urllib.parse import quote, unquote
 
 from fs.memoryfs import MemoryFS
+from fs.errors import FSError
 from tiddlymicroweb.domain.store.protocol import StorageInterface
 
 from ...bag.entity import BagEntity
@@ -82,7 +83,7 @@ class MemTextStoreHelper(StorageInterface):
             recipe_string = self.mem_fs.readtext(recipe_path)
         except StoreEncodingError as exc:
             raise NoRecipeError(exc)
-        except IOError as exc:
+        except (IOError, FSError) as exc:
             raise NoRecipeError(f"unable to get recipe {recipe.name}: {exc}")
 
         return self.serializer.from_string(recipe_string)
@@ -120,7 +121,7 @@ class MemTextStoreHelper(StorageInterface):
         try:
             bag.desc = self._read_bag_description(bag_path)
             bag.policy = self._read_policy(bag_path)
-        except IOError as exc:
+        except (IOError, FSError) as exc:
             raise NoBagError(
                 f"unable to read policy or description at {bag_path}: {exc}"
             )
@@ -168,7 +169,7 @@ class MemTextStoreHelper(StorageInterface):
             tiddler.created = first_rev.modified
             tiddler.creator = first_rev.modifier
             return tiddler
-        except IOError as exc:
+        except (IOError, FSError) as exc:
             raise NoTiddlerError(f"no tiddler for {tiddler.title}: {exc}")
 
     def tiddler_put(self, tiddler):
@@ -226,7 +227,7 @@ class MemTextStoreHelper(StorageInterface):
                     key = "_password"
                 user.__setattr__(key, value)
             return user
-        except IOError as exc:
+        except (IOError, FSError) as exc:
             raise NoUserError(f"unable to get user {user.usersign}: {exc}")
 
     def user_put(self, user):
