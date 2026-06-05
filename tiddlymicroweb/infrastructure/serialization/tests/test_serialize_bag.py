@@ -161,7 +161,7 @@ def test_generated_html_with_prefix():
 def test_json_to_bag():
     wikitext = WikitextFacade(WikitextHelper())
     url_helper = MagicMock(spec=UrlHelperInterface)
-    helper = HtmlSerialization(wikitext, url_helper)
+    helper = JsonSerialization(wikitext, url_helper)
     serializer = SerializationFacade(helper)
     payload = {
         "policy": {"read": ["user1"], "manage": ["NONE"]},
