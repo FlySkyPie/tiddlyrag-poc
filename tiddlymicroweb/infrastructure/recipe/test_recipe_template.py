@@ -4,8 +4,11 @@ are picked up in control.recipe_template.
 """
 
 import pytest
+
 from tiddlyweb.control import recipe_template
-from tiddlyweb.model.recipe import Recipe
+from ..overlay.resolver import OverlayResolver
+
+from .entity import RecipeEntity
 
 
 @pytest.fixture
@@ -23,6 +26,7 @@ def mock_environ():
 
 def test_get_template_from_recipe_template(mock_environ):
     """Ensure extra template variables and user signatures are correctly resolved."""
+    # TODO replace `recipe_template` with method from OverlayResolver
     template = recipe_template(mock_environ)
     
     assert template['user'] == 'JohnSmith'
@@ -31,7 +35,7 @@ def test_get_template_from_recipe_template(mock_environ):
 
 def test_get_recipe(mock_environ):
     """Verify that recipes are correctly generated both before and after template filling."""
-    recipe = Recipe('templated')
+    recipe = RecipeEntity('templated')
     recipe.set_recipe([
         ('common', 'select=topic:{{ id:default }}'),
         ('{{ user }}', ''),
