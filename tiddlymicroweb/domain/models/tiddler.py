@@ -32,7 +32,6 @@ class TiddlerModel:
     recipe: str | None = None
     store: object = None  # Reference to Store object
 
-    creator: str = ""
     created: str = ""
     modifier: str | None = None
     modified: str | None = None

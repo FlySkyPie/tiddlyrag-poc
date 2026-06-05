@@ -104,62 +104,8 @@ class TiddlerEntity(TiddlerModel, TiddlerOperations):
         return self._creator
 
     @creator.setter
-    def creator(self, creator: str) -> None:
+    def creator(self, creator: str) -> None:  # type: ignore[override]
         """
         Set the creator of this tiddler.
         """
         self._creator = creator
-
-    # ------------------------------------------------------------------
-    #  __repr__
-    # ------------------------------------------------------------------
-
-    def __repr__(self) -> str:
-        """
-        Make the printed tiddler include the title so we
-        can distinguish between them while debugging.
-
-        Returns a string in the legacy format to ease
-        migration::
-
-            title<tiddlyweb.model.tiddler.Tiddler object at 0x...>
-        """
-        return self.title + "<tiddlyweb.model.tiddler.Tiddler object at 0x%x>" % id(self)
-
-    # ------------------------------------------------------------------
-    #  TiddlerOperations Protocol  (get_creator / set_creator)
-    # ------------------------------------------------------------------
-
-    def get_creator(self, tiddler: TiddlerModel) -> str:
-        """
-        Get the creator of a tiddler.
-
-        If the tiddler's creator has not been explicitly set, returns
-        its **modifier** instead (matching legacy behaviour).
-
-        Args:
-            tiddler: The tiddler to query.
-
-        Returns:
-            The creator string.
-        """
-        if hasattr(tiddler, "_creator"):
-            if not tiddler._creator:  # type: ignore[attr-defined]
-                tiddler._creator = tiddler.modifier  # type: ignore[attr-defined]
-            return tiddler._creator  # type: ignore[attr-defined]
-        # Plain TiddlerModel fallback
-        creator = getattr(tiddler, "creator", None) or tiddler.modifier or ""
-        return creator
-
-    def set_creator(self, tiddler: TiddlerModel, creator: str) -> None:
-        """
-        Set the creator of a tiddler.
-
-        Args:
-            tiddler: The tiddler to modify.
-            creator: The creator string to set.
-        """
-        if hasattr(tiddler, "_creator"):
-            tiddler._creator = creator  # type: ignore[attr-defined]
-        else:
-            tiddler.creator = creator  # type: ignore[assignment]

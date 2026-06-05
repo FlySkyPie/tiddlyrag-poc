@@ -21,8 +21,9 @@ class TiddlerOperations(Protocol):
     These operations correspond to methods from the legacy TiddlyWeb Tiddler model.
     """
 
+    @property
     @abstractmethod
-    def get_creator(self, tiddler: TiddlerModel) -> str:
+    def creator(self) -> str:
         """
         Get the creator of a tiddler.
         
@@ -36,8 +37,9 @@ class TiddlerOperations(Protocol):
         """
         raise NotImplementedError
 
+    @creator.setter
     @abstractmethod
-    def set_creator(self, tiddler: TiddlerModel, creator: str) -> None:
+    def creator(self, value: str) -> None:
         """
         Set the creator of a tiddler.
         
