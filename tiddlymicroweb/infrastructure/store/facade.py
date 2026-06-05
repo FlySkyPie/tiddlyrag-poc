@@ -17,6 +17,9 @@ pattern established in the legacy ``tiddlyweb.store.Store``:
 from tiddlymicroweb.domain.protocols.store import StoreInterface
 from tiddlymicroweb.domain.protocols.store_facade import StoreFacadeInterface
 from tiddlymicroweb.domain.store.protocol import StorageInterface
+from tiddlymicroweb.domain.models.bag import BagModel
+from tiddlymicroweb.domain.models.tiddler import TiddlerModel
+from tiddlymicroweb.domain.models.recipe import RecipeModel
 
 
 class StoreFacade(StoreInterface, StoreFacadeInterface):
@@ -40,47 +43,6 @@ class StoreFacade(StoreInterface, StoreFacadeInterface):
         self.store = store
 
     # ------------------------------------------------------------------
-    # Internal helpers
-    # ------------------------------------------------------------------
-
-    @staticmethod
-    def _resolve_entity_name(storable: object) -> str:
-        """
-        Return the lower-cased entity name for *storable*.
-
-        Domain model classes use a ``Model`` suffix (e.g. ``BagModel``,
-        ``TiddlerModel``).  This method strips that suffix so that the
-        resulting name can be used to build storage method names like
-        ``bag_get``, ``tiddler_put``, etc.
-
-        For legacy or non-``Model`` classes the raw class name is used.
-        """
-        class_name = storable.__class__.__name__
-        if class_name.endswith("Model"):
-            return class_name[: -len("Model")].lower()
-        return class_name.lower()
-
-    def _figure_function(self, activity: str, storable: object):
-        """
-        Resolve the callable on *self.store* that handles the requested
-        *activity* (``get``, ``put``, ``delete``) for *storable*.
-
-        The lookup builds a method name of the form ``{entity}_{activity}``
-        (e.g. ``bag_get``, ``tiddler_put``, ``recipe_delete``) and returns
-        the corresponding attribute from the underlying storage.
-
-        :raises StoreMethodNotImplemented: when the storage does not provide
-            the required method.
-        """
-        entity_name = self._resolve_entity_name(storable)
-        try:
-            return getattr(self.store, f"{entity_name}_{activity}")
-        except AttributeError as exc:
-            raise AttributeError(
-                f"storage does not implement {entity_name}_{activity}: {exc}"
-            )
-
-    # ------------------------------------------------------------------
     # Polymorphic CRUD  (StoreFacadeInterface)
     # ------------------------------------------------------------------
 
@@ -92,24 +54,46 @@ class StoreFacade(StoreInterface, StoreFacadeInterface):
         attribute is set to *self* so that the entity can later be
         re-stored or used for further operations.
         """
-        func = self._figure_function("get", thing)
-        thing = func(thing)
-        thing.store = self
-        return thing
+        if isinstance(thing, BagModel):
+            thing = self.store.bag_get(thing)
+        if isinstance(thing, TiddlerModel):
+            thing = self.store.tiddler_get(thing)
+        if isinstance(thing, RecipeModel):
+            thing = self.store.recipe_get(thing)
+
+        raise AttributeError(
+            f"storage does not implement for unexpected type: {type(thing).__name__}"
+        )
 
     def put(self, thing):
         """
         Persist *thing* to the store.
         """
-        func = self._figure_function("put", thing)
-        return func(thing)
+        if isinstance(thing, BagModel):
+            return self.store.bag_put(thing)
+        if isinstance(thing, TiddlerModel):
+            return self.store.tiddler_put(thing)
+        if isinstance(thing, RecipeModel):
+            return self.store.recipe_put(thing)
+
+        raise AttributeError(
+            f"storage does not implement for unexpected type: {type(thing).__name__}"
+        )
 
     def delete(self, thing):
         """
         Remove *thing* from the store.
         """
-        func = self._figure_function("delete", thing)
-        return func(thing)
+        if isinstance(thing, BagModel):
+            return self.store.bag_delete(thing)
+        if isinstance(thing, TiddlerModel):
+            return self.store.tiddler_delete(thing)
+        if isinstance(thing, RecipeModel):
+            return self.store.recipe_delete(thing)
+
+        raise AttributeError(
+            f"storage does not implement for unexpected type: {type(thing).__name__}"
+        )
 
     # ------------------------------------------------------------------
     # Collection listings  (BagStoreInterface / RecipeStoreInterface / …)
