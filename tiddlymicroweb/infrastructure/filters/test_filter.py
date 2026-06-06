@@ -4,6 +4,7 @@ described just yet. Use this as the basis for building the basic
 tiddler data store. And the rest of the underneath the web code.
 """
 
+from typing import Any, Iterable, Protocol
 from unittest.mock import MagicMock
 import pytest
 
@@ -20,8 +21,14 @@ from ..store.facade import StoreFacade
 from ..store.helpers.mem_text import MemTextStoreHelper
 
 
+class FilterHelperCallable(Protocol):
+    def __call__(
+        self, filter_string: str, tiddlers: list[TiddlerEntity]
+    ) -> Iterable[Any]: ...
+
+
 @pytest.fixture
-def tiddlers_list():
+def tiddlers_list() -> list[TiddlerEntity]:
     """Provides a fresh, deeply copied list of tiddlers with bag attributes configured."""
     TiddlerOne = TiddlerEntity("TiddlerOne")
     TiddlerOne.modifier = "AuthorOne"
@@ -44,7 +51,7 @@ def tiddlers_list():
 
 
 @pytest.fixture(scope="module")
-def filter_helper():
+def filter_helper() -> FilterHelperCallable:
     specialbag_mock = MagicMock(spec=SpecialBagInterface)
     helper = TextSerialization(specialbag_mock)
     serializer = SerializationFacade(helper)
@@ -54,7 +61,7 @@ def filter_helper():
     sort_filter = SortFilter(store)
     filter_facade = FilterFacade(select_filter, sort_filter)
 
-    def _filter_helper(filter_string, tiddlers):
+    def _filter_helper(filter_string: str, tiddlers: list[TiddlerEntity]):
         """Helper function to parse and execute filters."""
         return filter_facade.recursive_filter(
             filter_facade.parse_for_filters(filter_string)[0],
@@ -64,7 +71,10 @@ def filter_helper():
     return _filter_helper
 
 
-def test_filter_by_title(tiddlers_list, filter_helper):
+def test_filter_by_title(
+    tiddlers_list: list[TiddlerEntity],
+    filter_helper: FilterHelperCallable,
+):
     """
     Given a title and a list of
     tiddlers (or rather ducks that can title)
@@ -78,7 +88,7 @@ def test_filter_by_title(tiddlers_list, filter_helper):
     assert len(found_tiddlers) == 0
 
 
-def test_filter_by_since(filter_helper):
+def test_filter_by_since(filter_helper: FilterHelperCallable):
     """
     Get the tiddlers modified since <timespec>.
     """
@@ -106,7 +116,10 @@ def test_filter_by_since(filter_helper):
     assert found_tiddlers[0].title == "old"
 
 
-def test_filter_by_tag(tiddlers_list, filter_helper):
+def test_filter_by_tag(
+    tiddlers_list: list[TiddlerEntity],
+    filter_helper: FilterHelperCallable,
+):
     """
     Given a tag, find the tiddlers that use that tag.
     """
@@ -121,7 +134,10 @@ def test_filter_by_tag(tiddlers_list, filter_helper):
     assert found_tiddlers[0].title == tiddlers_list[2].title
 
 
-def test_filter_by_bag(tiddlers_list, filter_helper):
+def test_filter_by_bag(
+    tiddlers_list: list[TiddlerEntity],
+    filter_helper: FilterHelperCallable,
+):
     """
     Given a bag, find the tiddlers that are in that bag.
     """
@@ -133,7 +149,10 @@ def test_filter_by_bag(tiddlers_list, filter_helper):
     assert len(found_tiddlers) == 0
 
 
-def test_negate_filter_by_title(tiddlers_list, filter_helper):
+def test_negate_filter_by_title(
+    tiddlers_list: list[TiddlerEntity],
+    filter_helper: FilterHelperCallable,
+):
     """
     Return those tiddlers which are not of provided title.
     """
@@ -141,7 +160,10 @@ def test_negate_filter_by_title(tiddlers_list, filter_helper):
     assert len(found_tiddlers) == 2
 
 
-def test_sort_filter_by_title(tiddlers_list, filter_helper):
+def test_sort_filter_by_title(
+    tiddlers_list: list[TiddlerEntity],
+    filter_helper: FilterHelperCallable,
+):
     """
     Get some tiddlers by a filter, and then sort them.
     """
@@ -153,7 +175,10 @@ def test_sort_filter_by_title(tiddlers_list, filter_helper):
     ]
 
 
-def test_sort_filter_by_bogus(tiddlers_list, filter_helper):
+def test_sort_filter_by_bogus(
+    tiddlers_list: list[TiddlerEntity],
+    filter_helper: FilterHelperCallable,
+):
     """
     Attempt to sort by a field that does not exist. Get an error.
     """
@@ -161,7 +186,10 @@ def test_sort_filter_by_bogus(tiddlers_list, filter_helper):
         filter_helper("sort=monkey", tiddlers_list)
 
 
-def test_count_filter(tiddlers_list, filter_helper):
+def test_count_filter(
+    tiddlers_list: list[TiddlerEntity],
+    filter_helper: FilterHelperCallable,
+):
     """
     Get some tiddlers by a filter, and then sort them.
     """
@@ -169,7 +197,10 @@ def test_count_filter(tiddlers_list, filter_helper):
     assert [tiddler.title for tiddler in found_tiddlers] == ["TiddlerOne", "TiddlerTwo"]
 
 
-def test_compose_filters(tiddlers_list, filter_helper):
+def test_compose_filters(
+    tiddlers_list: list[TiddlerEntity],
+    filter_helper: FilterHelperCallable,
+):
     """
     Compose a list of filters and see that they do the right thing.
     """
@@ -179,7 +210,10 @@ def test_compose_filters(tiddlers_list, filter_helper):
     assert len(found_tiddlers) == 1
 
 
-def test_compose_with_negate_filters(tiddlers_list, filter_helper):
+def test_compose_with_negate_filters(
+    tiddlers_list: list[TiddlerEntity],
+    filter_helper: FilterHelperCallable,
+):
     """
     Compose a list of filters and see that they do the right thing.
     """
@@ -190,12 +224,18 @@ def test_compose_with_negate_filters(tiddlers_list, filter_helper):
     assert len(found_tiddlers) == 1
 
 
-def test_empty_composed_filters(tiddlers_list, filter_helper):
+def test_empty_composed_filters(
+    tiddlers_list: list[TiddlerEntity],
+    filter_helper: FilterHelperCallable,
+):
     found_tiddlers = filter_helper("", tiddlers_list)
     assert list(found_tiddlers) == tiddlers_list
 
 
-def test_string_to_composed_filter_positive_tag(tiddlers_list, filter_helper):
+def test_string_to_composed_filter_positive_tag(
+    tiddlers_list: list[TiddlerEntity],
+    filter_helper: FilterHelperCallable,
+):
     found_tiddlers = list(filter_helper("select=tag:tagone", tiddlers_list))
     assert len(found_tiddlers) == 2
     titles = [tiddler.title for tiddler in found_tiddlers]
@@ -203,14 +243,20 @@ def test_string_to_composed_filter_positive_tag(tiddlers_list, filter_helper):
     assert "TiddlerThree" in titles
 
 
-def test_string_to_composed_filter_positive_bag(tiddlers_list, filter_helper):
+def test_string_to_composed_filter_positive_bag(
+    tiddlers_list: list[TiddlerEntity],
+    filter_helper: FilterHelperCallable,
+):
     found_tiddlers = list(filter_helper("select=bag:TiddlerThree", tiddlers_list))
     assert len(found_tiddlers) == 1
     assert found_tiddlers[0].bag == "TiddlerThree"
     assert found_tiddlers[0].title == "TiddlerThree"
 
 
-def test_string_to_composed_filter_negative_title(tiddlers_list, filter_helper):
+def test_string_to_composed_filter_negative_title(
+    tiddlers_list: list[TiddlerEntity],
+    filter_helper: FilterHelperCallable,
+):
     found_tiddlers = list(filter_helper("select=title:!TiddlerOne", tiddlers_list))
     assert len(found_tiddlers) == 2
     titles = [tiddler.title for tiddler in found_tiddlers]
@@ -218,7 +264,10 @@ def test_string_to_composed_filter_negative_title(tiddlers_list, filter_helper):
     assert "TiddlerTwo" in titles
 
 
-def test_string_to_composed_filter_negative_tag(tiddlers_list, filter_helper):
+def test_string_to_composed_filter_negative_tag(
+    tiddlers_list: list[TiddlerEntity],
+    filter_helper: FilterHelperCallable,
+):
     found_tiddlers = list(filter_helper("select=tag:!tagthree", tiddlers_list))
     assert len(found_tiddlers) == 2
     titles = [tiddler.title for tiddler in found_tiddlers]
@@ -226,7 +275,10 @@ def test_string_to_composed_filter_negative_tag(tiddlers_list, filter_helper):
     assert "TiddlerTwo" in titles
 
 
-def test_string_to_composed_filter_negative_bag(tiddlers_list, filter_helper):
+def test_string_to_composed_filter_negative_bag(
+    tiddlers_list: list[TiddlerEntity],
+    filter_helper: FilterHelperCallable,
+):
     found_tiddlers = list(filter_helper("select=bag:!TiddlerThree", tiddlers_list))
     assert len(found_tiddlers) == 2
     titles = [tiddler.title for tiddler in found_tiddlers]
@@ -234,7 +286,7 @@ def test_string_to_composed_filter_negative_bag(tiddlers_list, filter_helper):
     assert "TiddlerTwo" in titles
 
 
-def test_string_composed_filter_with_spaces(filter_helper):
+def test_string_composed_filter_with_spaces(filter_helper: FilterHelperCallable):
     """
     Test spaces in filter.
     """
@@ -249,7 +301,10 @@ def test_string_composed_filter_with_spaces(filter_helper):
     assert found_tiddlers[0].title == "tiddler one"
 
 
-def test_string_composed_filter_with_sort(tiddlers_list, filter_helper):
+def test_string_composed_filter_with_sort(
+    tiddlers_list: list[TiddlerEntity],
+    filter_helper: FilterHelperCallable,
+):
     """
     Test sort composed string filter.
     """
@@ -261,7 +316,10 @@ def test_string_composed_filter_with_sort(tiddlers_list, filter_helper):
     ]
 
 
-def test_string_composed_filter_with_count(tiddlers_list, filter_helper):
+def test_string_composed_filter_with_count(
+    tiddlers_list: list[TiddlerEntity],
+    filter_helper: FilterHelperCallable,
+):
     """
     Test count composed string filter.
     """
@@ -272,7 +330,7 @@ def test_string_composed_filter_with_count(tiddlers_list, filter_helper):
     ]
 
 
-def test_field_composed_filter(filter_helper):
+def test_field_composed_filter(filter_helper: FilterHelperCallable):
     """
     Add a field to a tiddler and then make sure we can filter for it.
     """

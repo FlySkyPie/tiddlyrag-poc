@@ -61,6 +61,7 @@ of any benefit. In some stores (for example caching stores) traversing
 the tiddlers is faster than using an index.
 """
 
+from typing import Any, LiteralString
 from urllib.parse import parse_qs
 
 from .select import SelectFilter
@@ -69,10 +70,6 @@ from .limit import LimitFilter
 from .errors import FilterIndexRefused, FilterError
 
 __all__ = ["FilterFacade"]
-
-
-def unicode(input, encoding=None):
-    return str(input)
 
 
 class FilterFacade:
@@ -90,7 +87,11 @@ class FilterFacade:
             "limit": LimitFilter.limit_parse,
         }
 
-    def parse_for_filters(self, query_string, environ=None):
+    def parse_for_filters(
+        self,
+        query_string: str,
+        environ=None,
+    ) -> tuple[list[Any], LiteralString]:
         """
         Take a string that looks like a ``CGI`` query string and parse it
         for filters. Return a tuple of a list of filter functions and
@@ -118,7 +119,7 @@ class FilterFacade:
                 # Sometimes we will already be unicode here,
                 # sometimes not.
                 try:
-                    argument = unicode(value[0], "UTF-8")
+                    argument = str(value[0])
                 except TypeError:
                     argument = value[0]
 
@@ -130,7 +131,12 @@ class FilterFacade:
         leftovers = "&".join(leftovers)
         return filters, leftovers
 
-    def recursive_filter(self, filters, entities, indexable=False):
+    def recursive_filter(
+        self,
+        filters: list[Any],
+        entities: list[Any],
+        indexable=False,
+    ) -> list[Any]:
         """
         Recursively process the list of ``filters`` found by
         :py:func:`parse_for_filters` against the given list of ``entities``.
