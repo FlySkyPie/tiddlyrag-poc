@@ -14,6 +14,7 @@ pattern established in the legacy ``tiddlyweb.store.Store``:
   delegated directly to the storage.
 """
 
+from tiddlymicroweb.domain.protocols.specialbag import SpecialBagInterface
 from tiddlymicroweb.domain.protocols.store import StoreInterface
 from tiddlymicroweb.domain.protocols.store_facade import StoreFacadeInterface
 from tiddlymicroweb.domain.protocols.entity_retrievor import EntityRetrievorInterface
@@ -22,7 +23,9 @@ from tiddlymicroweb.domain.models.bag import BagModel
 from tiddlymicroweb.domain.models.tiddler import TiddlerModel
 from tiddlymicroweb.domain.models.recipe import RecipeModel
 
-from .errors import StoreError
+from ..specialbag.errors import SpecialBagError
+
+from .errors import StoreError, NoBagError, NoTiddlerError
 
 
 class StoreFacade(StoreInterface, StoreFacadeInterface, EntityRetrievorInterface):
@@ -37,13 +40,18 @@ class StoreFacade(StoreInterface, StoreFacadeInterface, EntityRetrievorInterface
     target storage method name (e.g. ``bag_get``, ``tiddler_put``).
     """
 
-    def __init__(self, store: StorageInterface):
+    def __init__(
+        self,
+        store: StorageInterface,
+        specialbag: SpecialBagInterface | None = None,
+    ):
         """
         Initialise the facade with the underlying storage.
 
         :param store: An instance implementing :py:class:`StorageInterface`.
         """
         self.store = store
+        self.specialbag = specialbag
 
     # ------------------------------------------------------------------
     # Polymorphic CRUD  (StoreFacadeInterface)
@@ -62,6 +70,22 @@ class StoreFacade(StoreInterface, StoreFacadeInterface, EntityRetrievorInterface
             thing.store = self
             return thing
         if isinstance(thing, TiddlerModel):
+            retriever = None
+
+            if self.specialbag is not None:
+                retriever = self.specialbag.get_bag_retriever({}, thing.bag)
+            if retriever:
+                try:
+                    thing = retriever[1](thing)
+                except SpecialBagError as exc:
+                    raise NoTiddlerError(
+                        "unable to get special tiddler: %s:%s:%s"
+                        % (thing.bag, thing.title, exc)
+                    )
+                thing.store = self
+                # self._do_hook('get', thing)
+                return thing
+
             thing = self.store.tiddler_get(thing)
             thing.store = self
             return thing
@@ -118,6 +142,16 @@ class StoreFacade(StoreInterface, StoreFacadeInterface, EntityRetrievorInterface
         """
         List all tiddler references in *bag*.
         """
+        retriever = None
+
+        if self.specialbag is not None:
+            retriever = self.specialbag.get_bag_retriever({}, bag.name)
+        if retriever:
+            try:
+                return retriever[0](bag.name)
+            except SpecialBagError as exc:
+                raise NoBagError("unable to get special bag: %s: %s" % (bag.name, exc))
+
         return self.store.list_bag_tiddlers(bag)
 
     def list_recipes(self):

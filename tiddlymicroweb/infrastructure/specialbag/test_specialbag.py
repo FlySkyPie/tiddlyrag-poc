@@ -58,7 +58,7 @@ def store(specialbag: SpecialBagInterface):
     helper = TextSerialization(specialbag)
     serializer = SerializationFacade(helper)
     store_helper = MemTextStoreHelper(serializer)
-    return StoreFacade(store_helper)
+    return StoreFacade(store_helper, specialbag)
 
 
 @pytest.fixture(scope="module")
