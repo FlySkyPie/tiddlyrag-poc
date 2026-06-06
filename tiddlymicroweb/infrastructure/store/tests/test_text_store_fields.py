@@ -3,43 +3,55 @@ Fields which match tiddler attributes can result
 in clobbering those tiddler attributes.
 """
 
+from unittest.mock import MagicMock
 import pytest
 
-from tiddlyweb.model.bag import Bag
-from tiddlyweb.model.tiddler import Tiddler
+from tiddlymicroweb.domain.protocols.specialbag import SpecialBagInterface
 
-from tiddlyweb.serializer import TiddlerFormatError
-
-from .fixtures import reset_textstore, _teststore
-
-
-def setup_module(module):
-    reset_textstore()
-    module.store = _teststore()
+from ...serialization.facade import SerializationFacade
+from ...serialization.helpers.text import TextSerialization
+from ...serialization.errors import TiddlerFormatError
+from ...bag.entity import BagEntity
+from ...tiddler.entity import TiddlerEntity
+from ..facade import StoreFacade
+from ..helpers.mem_text import MemTextStoreHelper
 
 
-def test_title_fields():
-    store.put(Bag('abag'))
+@pytest.fixture(scope="module")
+def store_helper():
+    specialbag_mock = MagicMock(spec=SpecialBagInterface)
+    helper = TextSerialization(specialbag_mock)
+    serializer = SerializationFacade(helper)
+    return MemTextStoreHelper(serializer)
 
-    tiddler = Tiddler('one', 'abag')
-    tiddler.text = 'hi'
-    tiddler.fields = {'title': 'two'}
 
-    assert tiddler.title == 'one'
-    assert tiddler.fields['title'] == 'two'
+@pytest.fixture(scope="module")
+def store(store_helper):
+    return StoreFacade(store_helper)
+
+
+def test_title_fields(store: StoreFacade):
+    store.put(BagEntity("abag"))
+
+    tiddler = TiddlerEntity("one", "abag")
+    tiddler.text = "hi"
+    tiddler.fields = {"title": "two"}
+
+    assert tiddler.title == "one"
+    assert tiddler.fields["title"] == "two"
 
     with pytest.raises(TiddlerFormatError):
         store.put(tiddler)
 
 
-def test_unicode_field_keys():
-    tiddler = Tiddler('two', 'abag')
-    tiddler.text = 'hi'
-    tiddler.fields = {u'h\u8976': 'two'}
+def test_unicode_field_keys(store: StoreFacade):
+    tiddler = TiddlerEntity("two", "abag")
+    tiddler.text = "hi"
+    tiddler.fields = {"h\u8976": "two"}
 
-    assert tiddler.fields[u'h\u8976'] == 'two'
+    assert tiddler.fields["h\u8976"] == "two"
 
     store.put(tiddler)
 
-    tiddler = store.get(Tiddler('two', 'abag'))
-    assert tiddler.fields[u'h\u8976'] == 'two'
+    tiddler = store.get(TiddlerEntity("two", "abag"))
+    assert tiddler.fields["h\u8976"] == "two"
