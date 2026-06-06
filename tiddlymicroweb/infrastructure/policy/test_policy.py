@@ -1,13 +1,13 @@
-
 """
 Test the creation and data handling of policies.
 """
 
-from tiddlyweb.model.bag import Bag
-from tiddlyweb.model.policy import (Policy, ForbiddenError,
-        UserRequiredError, create_policy_check)
+from .entity import PolicyEntity
+from .errors import ForbiddenError, UserRequiredError
+from .utilities import PolicyUtilities
+from ..bag.entity import BagEntity
 
-import py.test
+import pytest
 
 jeremy_info = {'name': 'jeremy'}
 chris_info = {'name': 'chris', 'roles': ['ADMIN']}
@@ -20,9 +20,9 @@ guest_info = {'name': 'GUEST'}
 
 
 def test_policy_create():
-    policy = Policy()
+    policy = PolicyEntity()
 
-    assert type(policy) == Policy
+    assert type(policy) == PolicyEntity
     assert policy.read == []
     assert policy.write == []
     assert policy.create == []
@@ -31,7 +31,7 @@ def test_policy_create():
 
 
 def test_policy_init_set():
-    policy = Policy(read=['chris', 'jeremy'], write=['NONE'],
+    policy = PolicyEntity(read=['chris', 'jeremy'], write=['NONE'],
             manage=['chris'])
 
     assert policy.read == ['chris', 'jeremy']
@@ -42,7 +42,7 @@ def test_policy_init_set():
 
 
 def test_policy_post_set():
-    policy = Policy(read=['chris', 'jeremy'], write=['NONE'],
+    policy = PolicyEntity(read=['chris', 'jeremy'], write=['NONE'],
             manage=['chris'])
 
     assert policy.read == ['chris', 'jeremy']
@@ -55,53 +55,53 @@ def test_policy_post_set():
 
 
 def test_policy_allows():
-    policy = Policy(read=['chris', 'jeremy'], write=['NONE'],
+    policy = PolicyEntity(read=['chris', 'jeremy'], write=['NONE'],
             delete=['R:ADMIN'], manage=['chris'])
 
     assert policy.allows(chris_info, 'read')
     assert policy.allows(chris_info, 'delete')
     assert policy.allows(jeremy_info, 'read')
-    with py.test.raises(ForbiddenError):
+    with pytest.raises(ForbiddenError):
         policy.allows(jeremy_info, "write")
     assert policy.allows(chris_info, 'manage')
-    with py.test.raises(ForbiddenError):
+    with pytest.raises(ForbiddenError):
         policy.allows(jeremy_info, "manage")
     assert policy.allows(chris_info, 'create')
-    with py.test.raises(ForbiddenError):
+    with pytest.raises(ForbiddenError):
         policy.allows(none_info, "write")
-    with py.test.raises(ForbiddenError):
+    with pytest.raises(ForbiddenError):
         policy.allows(barnabas_info, "read")
-    with py.test.raises(ForbiddenError):
+    with pytest.raises(ForbiddenError):
         policy.allows(barnabas_info, "write")
     assert policy.allows(barnabas_info, 'create')
-    with py.test.raises(ForbiddenError):
+    with pytest.raises(ForbiddenError):
         policy.allows(barnabas_info, "manage")
 
 
 def test_policy_any():
-    policy = Policy(read=['ANY'], write=['ANY'])
+    policy = PolicyEntity(read=['ANY'], write=['ANY'])
     assert policy.allows(randomer_info, 'read')
     assert policy.allows(boom_info, 'write')
-    with py.test.raises(UserRequiredError):
+    with pytest.raises(UserRequiredError):
         policy.allows(guest_info, "read")
 
 
 def test_bag_policy():
 
-    bag = Bag('policy_tester')
-    bag.policy = Policy(read=['chris', 'jeremy'])
+    bag = BagEntity('policy_tester')
+    bag.policy = PolicyEntity(read=['chris', 'jeremy'])
 
     assert bag.policy.allows(chris_info, 'read')
-    with py.test.raises(UserRequiredError):
+    with pytest.raises(UserRequiredError):
         bag.policy.allows(guest_info, "read")
 
 
 def test_user_perms():
-    policy = Policy()
+    policy = PolicyEntity()
     assert policy.user_perms(chris_info) == ['read', 'write',
             'create', 'delete']
 
-    policy = Policy(read=['R:ADMIN'], write=['R:ADMIN'],
+    policy = PolicyEntity(read=['R:ADMIN'], write=['R:ADMIN'],
             create=['jeremy'], delete=['jeremy'])
     assert policy.user_perms(chris_info) == ['read', 'write']
 
@@ -115,38 +115,38 @@ def test_create_policy_check():
     admin_environ = {'tiddlyweb.config': {'recipe_create_policy': 'ADMIN'}}
     weird_environ = {'tiddlyweb.config': {'recipe_create_policy': 'WEIRD'}}
 
-    with py.test.raises(ForbiddenError):
-        create_policy_check(no_environ, "recipe", chris_info)
-    assert create_policy_check(all_environ, "recipe", chris_info)
-    assert create_policy_check(any_environ, "recipe", chris_info)
-    with py.test.raises(UserRequiredError):
-        create_policy_check(any_environ, "recipe", {"name":"GUEST"})
-    assert create_policy_check(admin_environ, "recipe", chris_info)
-    with py.test.raises(ForbiddenError):
-        create_policy_check(admin_environ, "recipe", jeremy_info)
-    with py.test.raises(ForbiddenError):
-        create_policy_check(admin_environ, "recipe", roller_info)
-    with py.test.raises(ForbiddenError):
-        create_policy_check(weird_environ, "recipe", jeremy_info)
+    with pytest.raises(ForbiddenError):
+        PolicyUtilities.create_policy_check(no_environ, "recipe", chris_info)
+    assert PolicyUtilities.create_policy_check(all_environ, "recipe", chris_info)
+    assert PolicyUtilities.create_policy_check(any_environ, "recipe", chris_info)
+    with pytest.raises(UserRequiredError):
+        PolicyUtilities.create_policy_check(any_environ, "recipe", {"name":"GUEST"})
+    assert PolicyUtilities.create_policy_check(admin_environ, "recipe", chris_info)
+    with pytest.raises(ForbiddenError):
+        PolicyUtilities.create_policy_check(admin_environ, "recipe", jeremy_info)
+    with pytest.raises(ForbiddenError):
+        PolicyUtilities.create_policy_check(admin_environ, "recipe", roller_info)
+    with pytest.raises(ForbiddenError):
+        PolicyUtilities.create_policy_check(weird_environ, "recipe", jeremy_info)
 
 
 def test_malformed_policy():
-    policy = Policy()
-    policy.read = None  # set the policy to a bad form
+    policy = PolicyEntity()
+    policy.read = None  # type: ignore  # set the policy to a bad form
     assert policy.allows(guest_info, 'read')
 
 
 def test_confirm_attributes():
     """Confirm the class attributes of a policy."""
-    attributes = Policy.attributes
+    attributes = PolicyEntity.attributes
     for name in ['read', 'write', 'create', 'delete', 'accept',
             'manage', 'owner']:
         assert name in attributes
 
 
 def test_policy_equal():
-    policy1 = Policy()
-    policy2 = Policy()
+    policy1 = PolicyEntity()
+    policy2 = PolicyEntity()
     policy1.owner = 'frank'
     policy1.read = ['cow', 'moo']
     policy2.owner = 'frank'
