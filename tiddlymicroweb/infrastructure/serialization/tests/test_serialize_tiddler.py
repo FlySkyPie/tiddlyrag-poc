@@ -226,7 +226,10 @@ def test_tiddler_json_render():
         'tiddlyweb.config': config
     }
     wikitext = WikitextFacade(WikitextHelper())
+
     url_helper = MagicMock(spec=UrlHelperInterface)
+    url_helper.tiddler_url.return_value='http://0.0.0.0:8080/snoop/foo/tiddlers/htmltest'
+
     helper = JsonSerialization(wikitext, url_helper, environ=environ)
     serializer = SerializationFacade(helper)
     tiddler = TiddlerEntity('htmltest')
@@ -247,7 +250,10 @@ def test_tiddler_json_render_skinny():
         'tiddlyweb.config': config
     }
     wikitext = WikitextFacade(WikitextHelper())
+
     url_helper = MagicMock(spec=UrlHelperInterface)
+    url_helper.tiddler_url.return_value='http://0.0.0.0:8080/snoop/foo/tiddlers/htmltest'
+
     helper = JsonSerialization(wikitext, url_helper, environ=environ)
     serializer = SerializationFacade(helper)
     tiddler = TiddlerEntity('htmltest')
