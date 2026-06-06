@@ -9,12 +9,12 @@ import pytest
 
 from tiddlymicroweb.domain.protocols.specialbag import SpecialBagInterface
 
-from ..serialization.facade import SerializationFacade
-from ..serialization.helpers.text import TextSerialization
-from ..recipe.entity import RecipeEntity
-from .facade import StoreFacade
-from .helpers.mem_text import MemTextStoreHelper
-from .errors import NoRecipeError
+from ...serialization.facade import SerializationFacade
+from ...serialization.helpers.text import TextSerialization
+from ...recipe.entity import RecipeEntity
+from ..facade import StoreFacade
+from ..helpers.mem_text import MemTextStoreHelper
+from ..errors import NoRecipeError
 
 
 @pytest.fixture(scope="module")

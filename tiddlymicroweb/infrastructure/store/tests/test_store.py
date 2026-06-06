@@ -5,11 +5,11 @@ import pytest
 
 from tiddlymicroweb.domain.protocols.specialbag import SpecialBagInterface
 
-from ..serialization.facade import SerializationFacade
-from ..serialization.helpers.text import TextSerialization
+from ...serialization.facade import SerializationFacade
+from ...serialization.helpers.text import TextSerialization
 
-from .facade import StoreFacade
-from .helpers.mem_text import MemTextStoreHelper
+from ..facade import StoreFacade
+from ..helpers.mem_text import MemTextStoreHelper
 
 
 def test_unsupported_class():

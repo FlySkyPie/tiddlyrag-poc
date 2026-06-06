@@ -9,13 +9,13 @@ import pytest
 
 from tiddlymicroweb.domain.protocols.specialbag import SpecialBagInterface
 
-from ..serialization.facade import SerializationFacade
-from ..serialization.helpers.text import TextSerialization
-from ..bag.entity import BagEntity
-from ..tiddler.entity import TiddlerEntity
-from .facade import StoreFacade
-from .helpers.mem_text import MemTextStoreHelper
-from .errors import NoBagError
+from ...serialization.facade import SerializationFacade
+from ...serialization.helpers.text import TextSerialization
+from ...bag.entity import BagEntity
+from ...tiddler.entity import TiddlerEntity
+from ..facade import StoreFacade
+from ..helpers.mem_text import MemTextStoreHelper
+from ..errors import NoBagError
 
 
 @pytest.fixture(scope="module")
