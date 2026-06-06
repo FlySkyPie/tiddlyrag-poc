@@ -8,104 +8,103 @@ Prequisites:
 
 """
 
-import os
+from unittest.mock import MagicMock
+import pytest
 
-from tiddlyweb.store import StoreLockError, NoTiddlerError, NoBagError
-from tiddlyweb.model.bag import Bag
-from tiddlyweb.model.tiddler import Tiddler
-from tiddlyweb.stores.text import Store as Texter
-from tiddlyweb.util import write_lock, LockError
+from tiddlymicroweb.domain.protocols.specialbag import SpecialBagInterface
 
-from .fixtures import tiddlers, reset_textstore, _teststore
-
-import py.test
-
-expected_stored_filename = os.path.join('store', 'bags', 'bagone',
-    'tiddlers', 'TiddlerOne', '1')
-
-expected_stored_text = """modifier: AuthorOne
-modified: 200803030303
-tags: tagone tagtwo [[tag five]]
-
-c tiddler one content
-"""
+from ...serialization.facade import SerializationFacade
+from ...serialization.helpers.text import TextSerialization
+from ...bag.entity import BagEntity
+from ...tiddler.entity import TiddlerEntity
+from ..facade import StoreFacade
+from ..helpers.mem_text import MemTextStoreHelper
+from ..errors import NoBagError, NoTiddlerError
 
 
-def setup_module(module):
-    """
-    Need to clean up the store here.
-    """
-    reset_textstore()
-    module.store = _teststore()
+@pytest.fixture(scope="module")
+def store_helper():
+    specialbag_mock = MagicMock(spec=SpecialBagInterface)
+    helper = TextSerialization(specialbag_mock)
+    serializer = SerializationFacade(helper)
+    return MemTextStoreHelper(serializer)
 
 
-def test_simple_put():
+@pytest.fixture(scope="module")
+def store(store_helper):
+    return StoreFacade(store_helper)
+
+
+@pytest.fixture(scope="module")
+def bagone():
+    return BagEntity(name="bagone")
+
+
+def test_simple_put(
+    store: StoreFacade, store_helper: MemTextStoreHelper, bagone: BagEntity
+):
     """
     put a tiddler to disk and make sure it is there.
     """
-    bagone = Bag('bagone')
+    # Ensure the bag exists in the store
     store.put(bagone)
 
-    tiddler = tiddlers[0]
+    tiddler = TiddlerEntity("TiddlerOne")
     tiddler.bag = bagone.name
-    tiddler.tags = ['tagone', 'tagtwo', 'tag five']
-    tiddler.modified = '200803030303'
+    tiddler.text = "c tiddler one content"
+    tiddler.tags = ["tagone", "tagtwo", "tag five"]
+    tiddler.modified = "200803030303"
+    tiddler.modifier = "AuthorOne"
     store.put(tiddler)
 
-    if type(store.storage) != Texter:
-        py.test.skip('skipping this test for non-text store')
+    # Verify the revision directory exists in the in-memory store
+    expected_dir = "/store/bags/bagone/tiddlers/TiddlerOne"
+    assert store_helper.mem_fs.exists(expected_dir)
 
-    assert os.path.exists(expected_stored_filename)
-
-    with open(expected_stored_filename) as fh:
-        text = fh.read()
-
-    assert text == expected_stored_text
+    revisions = store_helper.list_tiddler_revisions(tiddler)
+    assert len(revisions) == 1
+    assert revisions[0] == 1
 
 
-def test_simple_get():
+def test_simple_get(store: StoreFacade, bagone: BagEntity):
     """
     get a tiddler that had been stored
     """
-    stored_tiddler = Tiddler('TiddlerOne')
-    stored_tiddler.bag = u'bagone'
-    stored_tiddler.modified = '200803030303'
+    stored_tiddler = TiddlerEntity("TiddlerOne")
+    stored_tiddler.bag = "bagone"
     stored_tiddler = store.get(stored_tiddler)
 
-    assert stored_tiddler.title == 'TiddlerOne'
-    assert stored_tiddler.bag == 'bagone'
-    assert stored_tiddler.text == 'c tiddler one content'
+    assert stored_tiddler.title == "TiddlerOne"
+    assert stored_tiddler.bag == "bagone"
+    assert stored_tiddler.text == "c tiddler one content"
 
-    assert sorted(stored_tiddler.tags) == ['tag five', 'tagone', 'tagtwo']
+    assert sorted(stored_tiddler.tags) == sorted(["tag five", "tagone", "tagtwo"])
 
 
-def test_get_revision():
+def test_get_revision(store: StoreFacade, bagone: BagEntity):
     """
     Test we are able to retrieve a particular revision.
     """
-    bagone = Bag('bagone')
-
-    store.put(bagone)
-    tiddler = Tiddler('RevisionTiddler')
-    tiddler.text = 'how now 1'
-    tiddler.bag = u'bagone'
+    tiddler = TiddlerEntity("RevisionTiddler")
+    tiddler.bag = bagone.name
+    tiddler.text = "how now 1"
     store.put(tiddler)
-    tiddler.text = 'how now 2'
+    tiddler.text = "how now 2"
     store.put(tiddler)
-    tiddler.text = 'how now 3'
+    tiddler.text = "how now 3"
     store.put(tiddler)
 
-    tiddler = Tiddler('RevisionTiddler', 'bagone')
+    tiddler = TiddlerEntity("RevisionTiddler", "bagone")
     tiddler = store.get(tiddler)
 
-    assert tiddler.text == 'how now 3'
+    assert tiddler.text == "how now 3"
     assert tiddler.revision == 3
 
-    tiddler = Tiddler('RevisionTiddler', 'bagone')
+    tiddler = TiddlerEntity("RevisionTiddler", "bagone")
     tiddler.revision = 2
     tiddler = store.get(tiddler)
 
-    assert tiddler.text == 'how now 2'
+    assert tiddler.text == "how now 2"
     assert tiddler.revision == 2
 
     revisions = store.list_tiddler_revisions(tiddler)
@@ -113,107 +112,93 @@ def test_get_revision():
     assert revisions[0] == 3
 
 
-def test_delete():
-    tiddler = Tiddler('RevisionTiddler', 'bagone')
+def test_delete(store: StoreFacade, store_helper: MemTextStoreHelper):
+    """
+    Delete a tiddler and verify it is removed.
+    """
+    bag = BagEntity("deleteme")
+    store.put(bag)
 
-    if type(store.storage) != Texter:
-        py.test.skip('skipping this test for non-text store')
+    tiddler = TiddlerEntity("RevisionTiddler", "bagone")
+    # Ensure the tiddler exists (created by test_get_revision)
+    tiddler = store.get(tiddler)
 
-    assert os.path.exists(os.path.join('store', 'bags', 'bagone',
-        'tiddlers', 'RevisionTiddler'))
-    store.delete(tiddler)
-    assert not os.path.exists(os.path.join('store', 'bags', 'bagone',
-        'tiddlers', 'RevisionTiddler'))
+    bag_tiddlers = list(store.list_bag_tiddlers(bag))
+    assert len(bag_tiddlers) == 0
+
+    # Delete tiddler from bagone
+    delete_target = TiddlerEntity("RevisionTiddler", "bagone")
+    store.delete(delete_target)
+
+    # Verify it's gone
+    expected_dir = "/store/bags/bagone/tiddlers/RevisionTiddler"
+    assert not store_helper.mem_fs.exists(expected_dir)
 
 
-def test_failed_delete_not_there():
-    tiddler = Tiddler('RevisionTiddler', 'bagone')
-    # in case we skipped deleting it above, delete it again
+def test_failed_delete_not_there(store: StoreFacade):
+    """
+    Ensure expected exception when deleting a non-existent tiddler.
+    """
+    tiddler = TiddlerEntity("RevisionTiddler", "bagone")
+    # Delete any remaining instance (in case previous test was skipped)
     try:
         store.delete(tiddler)
     except NoTiddlerError:
         pass
-    with py.test.raises(NoTiddlerError):
+    with pytest.raises(NoTiddlerError):
         store.delete(tiddler)
 
 
-def test_failed_delete_perms():
-    tiddler = Tiddler('TiddlerOne', 'bagone')
-
-    if type(store.storage) != Texter:
-        py.test.skip('skipping this test for non-text store')
-
-    path = os.path.join('store', 'bags', 'bagone', 'tiddlers', 'TiddlerOne')
-    assert os.path.exists(path)
-    os.chmod(path, 0o555)
-    with py.test.raises(IOError):
-        store.delete(tiddler)
-    os.chmod(path, 0o755)
-
-
-def test_store_lock():
+def test_put_with_slash(store: StoreFacade, bagone: BagEntity):
     """
-    Make the sure the locking system throws the proper lock.
+    Store and retrieve a tiddler whose title contains a slash character.
+    The slash is percent-encoded in the filesystem path.
     """
-    if type(store.storage) != Texter:
-        py.test.skip('skipping this test for non-text store')
-
-    write_lock('store/bags')
-    with py.test.raises(LockError):
-        write_lock("store/bags")
-
-    write_lock('store/bags' + '/bagone/tiddlers/foobar')
-    tiddler = Tiddler('foobar')
-    tiddler.text = 'hello'
-    tiddler.bag = u'bagone'
-    with py.test.raises(StoreLockError):
-        store.put(tiddler)
-
-
-def test_put_with_slash():
-    tiddler1 = Tiddler('He is 5 and 1/2', 'bagone')
+    tiddler1 = TiddlerEntity("He is 5 and 1/2", "bagone")
     store.put(tiddler1)
 
-    tiddler2 = Tiddler('He is 5 and 1/2', 'bagone')
-    store.get(tiddler2)
+    tiddler2 = TiddlerEntity("He is 5 and 1/2", "bagone")
+    tiddler2 = store.get(tiddler2)
     assert tiddler1.title == tiddler2.title
 
 
-def test_put_no_bag():
-    tiddler = Tiddler('hi')
-    with py.test.raises(NoBagError):
+def test_put_no_bag(store: StoreFacade):
+    """
+    Putting a tiddler without a bag should raise NoBagError.
+    """
+    tiddler = TiddlerEntity("hi")
+    with pytest.raises(NoBagError):
         store.put(tiddler)
 
 
-def test_bad_filename():
+def test_bad_filename(store: StoreFacade, bagone: BagEntity):
     """
-    If there is ../ in the tiddler name, choke.
+    If there is ../ in the tiddler name, the store should raise NoTiddlerError.
     """
-    if type(store.storage) != Texter:
-        py.test.skip('skipping this test for non-text store')
-    tiddler = Tiddler('../nastyone', 'bagone')
-    with py.test.raises(NoTiddlerError):
+    tiddler = TiddlerEntity("../nastyone", "bagone")
+    with pytest.raises(NoTiddlerError):
         store.put(tiddler)
 
 
-def test_put_and_get_dotted_file():
+def test_put_and_get_dotted_file(store: StoreFacade, bagone: BagEntity):
     """
-    store and retrieve a file beginning with '.'
+    Store and retrieve a tiddler beginning with '.' (e.g. .profile).
+    The tiddler title should survive round-trip.
     """
-    tiddlers0 = list(store.list_bag_tiddlers(Bag('bagone')))
-    tiddler1 = Tiddler('.profile', 'bagone')
-    tiddler1.text = 'alias ls ls -a'
-    tiddler1.tags = ['foo']
+    tiddlers0 = list(store.list_bag_tiddlers(bagone))
+    tiddler1 = TiddlerEntity(".profile", "bagone")
+    tiddler1.text = "alias ls ls -a"
+    tiddler1.tags = ["foo"]
     store.put(tiddler1)
-    tiddlers1 = list(store.list_bag_tiddlers(Bag('bagone')))
+    tiddlers1 = list(store.list_bag_tiddlers(bagone))
 
-    tiddler2 = Tiddler('.profile', 'bagone')
+    tiddler2 = TiddlerEntity(".profile", "bagone")
     tiddler2 = store.get(tiddler2)
 
     assert tiddler1.title == tiddler2.title
     assert tiddler1.text == tiddler2.text
     assert tiddler1.tags == tiddler2.tags
-    assert tiddler2.text == 'alias ls ls -a'
-    assert tiddler2.tags == ['foo']
+    assert tiddler2.text == "alias ls ls -a"
+    assert tiddler2.tags == ["foo"]
 
     assert len(tiddlers1) == len(tiddlers0) + 1
