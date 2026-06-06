@@ -13,6 +13,7 @@ from tiddlymicroweb.domain.overlay.protocols import OverlayResolverInterface
 from tiddlymicroweb.domain.protocols.indexer import IndexerProtocol
 from tiddlymicroweb.domain.filters.facade import FilterFacade
 from tiddlymicroweb.domain.filters.errors import FilterIndexRefused
+from tiddlymicroweb.domain.protocols.specialbag import SpecialBagInterface
 
 from ..bag.entity import BagEntity
 from ..policy.errors import ForbiddenError, UserRequiredError
@@ -25,9 +26,14 @@ LOGGER = logging.getLogger(__name__)
 class OverlayResolver(OverlayResolverInterface):
     indexer: IndexerProtocol | None = None
 
-    def __init__(self, filter_facade: FilterFacade) -> None:
+    def __init__(
+        self,
+        filter_facade: FilterFacade,
+        specialbag: SpecialBagInterface | None = None,
+    ) -> None:
         super().__init__()
         self.filter_facade = filter_facade
+        self.specialbag = specialbag
 
     def get_tiddlers_from_recipe(self, recipe, environ=None):
         """
@@ -45,8 +51,10 @@ class OverlayResolver(OverlayResolverInterface):
         for bag, filter_string in recipe.get_recipe(template):
 
             if isinstance(bag, str):
-                # retriever = get_bag_retriever(environ, bag)   # Not sure what's is this, skip for now
                 retriever = None
+
+                if self.specialbag is not None:
+                    retriever = self.specialbag.get_bag_retriever(environ, bag)
                 if not retriever:
                     bag = BagEntity(name=bag)
                     retriever = store.list_bag_tiddlers
