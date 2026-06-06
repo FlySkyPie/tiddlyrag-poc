@@ -31,6 +31,11 @@ def store(store_helper):
     return StoreFacade(store_helper)
 
 
+@pytest.fixture(scope="module")
+def bagone():
+    return BagEntity(name="bagone")
+
+
 def test_simple_put(store: StoreFacade, store_helper: MemTextStoreHelper):
     bagone = BagEntity("bagone")
     bagone.desc = "I enjoy being stored"
@@ -42,7 +47,7 @@ def test_simple_put(store: StoreFacade, store_helper: MemTextStoreHelper):
     assert store_helper.mem_fs.exists("/store/bags/bagone/tiddlers")
 
 
-def test_simple_get(store: StoreFacade):
+def test_simple_get(store: StoreFacade, bagone: BagEntity):
     tiddler = TiddlerEntity("TiddlerOne")
     tiddler.bag = "bagone"
     tiddler.text = "c tiddler one content"
@@ -53,6 +58,12 @@ def test_simple_get(store: StoreFacade):
     bag = store.get(bag)
 
     the_tiddler = next(store.list_bag_tiddlers(bag))
+    assert bag.policy.read == bagone.policy.read
+    assert bag.policy.write == bagone.policy.write
+    assert bag.policy.create == bagone.policy.create
+    assert bag.policy.delete == bagone.policy.delete
+    assert bag.policy.manage == bagone.policy.manage
+    assert bag.policy.owner == bagone.policy.owner
     assert bag.desc == "I enjoy being stored"
 
     the_tiddler = store.get(the_tiddler)
