@@ -1,23 +1,17 @@
 """
 Test user, a simple data container for a user.
 """
+import pytest
 
-
-import py.test
-
-from tiddlyweb.model.user import User
+from .user import UserEntity
 
 usersign = 'cdent'
 note = 'for future expansion'
 
 
-def setup_module(module):
-    pass
-
-
 def test_user_create():
-    user = User('cdent')
-    assert type(user) == User
+    user = UserEntity('cdent')
+    assert type(user) == UserEntity
 
     assert user.usersign == 'cdent'
     user.note = note
@@ -28,18 +22,18 @@ def test_user_create():
 
 
 def test_user_args():
-    with py.test.raises(TypeError):
-        user = User()
+    with pytest.raises(TypeError):
+        user = UserEntity()
 
 
 def test_user_stringification():
-    user = User('monkey')
+    user = UserEntity('monkey')
 
     assert 'monkey' in '%s' % user
 
 
 def test_user_password():
-    user = User('monkey')
+    user = UserEntity('monkey')
     user.set_password('cowpig')
 
     assert user.check_password('cowpig'), 'correct password returns true'
@@ -47,7 +41,7 @@ def test_user_password():
 
 
 def test_empty_password():
-    user = User('ape')
+    user = UserEntity('ape')
     assert not user.check_password('xow'), 'no password on user returns false'
     assert not user.check_password('')
     user.set_password('')
@@ -55,7 +49,7 @@ def test_empty_password():
 
 
 def test_user_role():
-    user = User('paper')
+    user = UserEntity('paper')
     assert user.list_roles() == []
 
     user.add_role('ADMIN')
