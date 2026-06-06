@@ -6,15 +6,15 @@ assplode.
 from unittest.mock import MagicMock
 import pytest
 
-from tiddlymicroweb.domain.models.tiddler import TiddlerModel
 from tiddlymicroweb.domain.protocols.specialbag import SpecialBagInterface
 
+from ...tiddler.entity import TiddlerEntity
 from ..facade import SerializationFacade
 from ..helpers.text import TextSerialization
 
 
 def test_float_field():
-    tiddler = TiddlerModel(title='foo', bag='bar')
+    tiddler = TiddlerEntity(title='foo', bag='bar')
     tiddler.fields['float'] = 100.5
 
     specialbag_mock = MagicMock(spec=SpecialBagInterface)
