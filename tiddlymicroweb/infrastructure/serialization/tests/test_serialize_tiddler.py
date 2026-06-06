@@ -193,8 +193,11 @@ def test_tiddler_json_base64(tmp_path):
     bininfo = b"fake_png_bytes_here"
     image_file.write_bytes(bininfo)
 
-    wikitext = WikitextFacade(WikitextHelper())
     url_helper = MagicMock(spec=UrlHelperInterface)
+    # TODO Implement mock value
+    url_helper.tiddler_url.return_value=""
+
+    wikitext = WikitextFacade(WikitextHelper())
     helper = JsonSerialization(wikitext, url_helper, environ={'tiddlyweb.config': config})
     serializer = SerializationFacade(helper)
     tiddler = TiddlerEntity('binarytiddler')
