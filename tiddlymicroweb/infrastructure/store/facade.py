@@ -22,6 +22,7 @@ from tiddlymicroweb.domain.store.protocol import StorageInterface
 from tiddlymicroweb.domain.models.bag import BagModel
 from tiddlymicroweb.domain.models.tiddler import TiddlerModel
 from tiddlymicroweb.domain.models.recipe import RecipeModel
+from tiddlymicroweb.domain.models.user import UserModel
 
 from ..specialbag.errors import SpecialBagError
 
@@ -93,6 +94,10 @@ class StoreFacade(StoreInterface, StoreFacadeInterface, EntityRetrievorInterface
             thing = self.store.recipe_get(thing)
             thing.store = self
             return thing
+        if isinstance(thing, UserModel):
+            thing = self.store.user_get(thing)
+            thing.store = self
+            return thing
 
         raise AttributeError(
             f"storage does not implement for unexpected type: {type(thing).__name__}"
@@ -108,6 +113,8 @@ class StoreFacade(StoreInterface, StoreFacadeInterface, EntityRetrievorInterface
             return self.store.tiddler_put(thing)
         if isinstance(thing, RecipeModel):
             return self.store.recipe_put(thing)
+        if isinstance(thing, UserModel):
+            return self.store.user_put(thing)
 
         raise AttributeError(
             f"storage does not implement for unexpected type: {type(thing).__name__}"
@@ -123,6 +130,8 @@ class StoreFacade(StoreInterface, StoreFacadeInterface, EntityRetrievorInterface
             return self.store.tiddler_delete(thing)
         if isinstance(thing, RecipeModel):
             return self.store.recipe_delete(thing)
+        if isinstance(thing, UserModel):
+            return self.store.user_delete(thing)
 
         raise AttributeError(
             f"storage does not implement for unexpected type: {type(thing).__name__}"

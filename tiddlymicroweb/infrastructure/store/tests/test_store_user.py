@@ -35,14 +35,14 @@ def test_simple_put(store: StoreFacade, store_helper: MemTextStoreHelper):
     user.set_password('cowpig')
     user.add_role('ADMIN')
     user.add_role('BOSS')
-    store.store.user_put(user)
+    store.put(user)
 
     assert store_helper.mem_fs.exists("/store/users/cdent")
 
 
 def test_simple_get(store: StoreFacade):
     user = UserEntity('cdent')
-    user = store.store.user_get(user)
+    user = store.get(user)
 
     assert user.note == 'foo'
     assert user.check_password('cowpig')
@@ -52,14 +52,14 @@ def test_simple_get(store: StoreFacade):
 
 def test_failed_get(store: StoreFacade):
     with pytest.raises(NoUserError):
-        store.store.user_get(UserEntity("nothere"))
+        store.get(UserEntity("nothere"))
 
 
 def test_list_users(store: StoreFacade):
     user1 = UserEntity('test1')
     user2 = UserEntity('test2')
-    store.store.user_put(user1)
-    store.store.user_put(user2)
+    store.put(user1)
+    store.put(user2)
 
     users = list(store.list_users())
     assert len(users) == 3
@@ -72,7 +72,7 @@ def test_list_users(store: StoreFacade):
 
 def test_delete_users(store: StoreFacade):
     user = UserEntity('test1')
-    store.store.user_delete(user)
+    store.delete(user)
 
     users = list(store.list_users())
     assert len(users) == 2
@@ -83,29 +83,29 @@ def test_delete_users(store: StoreFacade):
 def test_delete(store: StoreFacade, store_helper: MemTextStoreHelper):
     user = UserEntity('deleteme')
     user.note = 'delete me please'
-    store.store.user_put(user)
+    store.put(user)
 
     stored_user = UserEntity('deleteme')
-    stored_user = store.store.user_get(stored_user)
+    stored_user = store.get(stored_user)
     assert stored_user.note == 'delete me please'
 
     deleted_user = UserEntity('deleteme')
-    store.store.user_delete(deleted_user)
+    store.delete(deleted_user)
 
     with pytest.raises(NoUserError):
-        store.store.user_get(deleted_user)
+        store.get(deleted_user)
     with pytest.raises(NoUserError):
-        store.store.user_delete(deleted_user)
+        store.delete(deleted_user)
 
 
 def test_complex_username(store: StoreFacade):
     username = 'test\u00BB\u00BBuser.com/foo'
     user = UserEntity(username)
-    store.store.user_put(user)
+    store.put(user)
 
     users = list(store.list_users())
     assert username in [user.usersign for user in users]
 
     user_out = UserEntity(username)
-    user_out = store.store.user_get(user_out)
+    user_out = store.get(user_out)
     assert user_out.usersign == username
