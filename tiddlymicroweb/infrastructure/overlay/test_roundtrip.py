@@ -101,10 +101,8 @@ def test_get_diddle_put_tiddler(
 
     store.put(new_tiddler)
 
-    # TODO Refactoring to check from `mem_fs`
-    store_helper.mem_fs
-    # assert os.path.exists('store/bags/bag2/tiddlers/testbag')
-    # assert os.path.exists('store/bags/bag1/tiddlers/testbag')
+    assert store_helper.mem_fs.exists("/store/bags/bag1/tiddlers/testbag")
+    assert store_helper.mem_fs.exists("/store/bags/bag2/tiddlers/testbag")
 
 
 def test_tiddler_unique_by_bags(store: StoreFacade):
@@ -130,9 +128,7 @@ def test_put_recipe(
 
     store.put(recipe)
 
-    # TODO Refactoring to check from `mem_fs`
-    store_helper.mem_fs
-    # assert os.path.exists("store/recipes/cookies")
+    assert store_helper.mem_fs.exists("/store/recipes/cookies")
 
 
 def test_where_this_tiddler(
@@ -161,6 +157,6 @@ def test_where_this_tiddler(
         store.put(bag)
         store.put(tiddler_lonely)
 
-    # TODO Refactoring to check from `mem_fs`
-    store_helper.mem_fs
-    # assert os.path.exists('store/bags/bagone/tiddlers/TiddlerOne')
+    assert store_helper.mem_fs.exists(
+        "/store/bags/bagone/tiddlers/TiddlerOne"
+    )
