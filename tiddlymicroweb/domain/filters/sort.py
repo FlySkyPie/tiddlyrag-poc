@@ -35,8 +35,8 @@ class SortFilter:
 
     @property
     def ATTRIBUTE_SORT_KEY(self):
-        date_to_canonical = lambda datestring : self.date_to_canonical(datestring)
-        as_int = lambda attribute : self.as_int(attribute)
+        date_to_canonical = lambda datestring: self.date_to_canonical(datestring)
+        as_int = lambda attribute: self.as_int(attribute)
 
         return {
             "modified": date_to_canonical,
@@ -51,7 +51,7 @@ class SortFilter:
         if attribute.startswith("-"):
             attribute = attribute.replace("-", "", 1)
 
-            def sorter(entities, indexable=False):
+            def sorter(entities, indexable=False, environ=None):
                 return self.sort_by_attribute(
                     attribute,
                     entities,
@@ -60,7 +60,7 @@ class SortFilter:
 
         else:
 
-            def sorter(entities, indexable=False):
+            def sorter(entities, indexable=False, environ=None):
                 return self.sort_by_attribute(
                     attribute,
                     entities,
