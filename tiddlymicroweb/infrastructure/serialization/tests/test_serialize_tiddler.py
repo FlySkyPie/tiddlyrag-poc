@@ -194,8 +194,7 @@ def test_tiddler_json_base64(tmp_path):
     image_file.write_bytes(bininfo)
 
     url_helper = MagicMock(spec=UrlHelperInterface)
-    # TODO Implement mock value
-    url_helper.tiddler_url.return_value=""
+    url_helper.tiddler_url.return_value='http://0.0.0.0:8080/bags/foo/tiddlers/binarytiddler'
 
     wikitext = WikitextFacade(WikitextHelper())
     helper = JsonSerialization(wikitext, url_helper, environ={'tiddlyweb.config': config})
