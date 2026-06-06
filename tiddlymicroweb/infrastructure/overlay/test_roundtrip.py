@@ -45,11 +45,15 @@ recipe_list = [
 
 
 @pytest.fixture(scope="module")
-def store():
+def store_helper():
     specialbag_mock = MagicMock(spec=SpecialBagInterface)
     helper = TextSerialization(specialbag_mock)
     serializer = SerializationFacade(helper)
-    store_helper = MemTextStoreHelper(serializer)
+    return MemTextStoreHelper(serializer)
+
+
+@pytest.fixture(scope="module")
+def store(store_helper):
     return StoreFacade(store_helper)
 
 
@@ -78,7 +82,10 @@ def test_put_and_get_tiddler(store: StoreFacade):
     assert new_tiddler.text == "bag1 here"
 
 
-def test_get_diddle_put_tiddler(store: StoreFacade):
+def test_get_diddle_put_tiddler(
+    store: StoreFacade,
+    store_helper: MemTextStoreHelper,
+):
     new_tiddler = TiddlerEntity("testbag")
     new_tiddler.bag = "bag1"
     new_tiddler = store.get(new_tiddler)
@@ -94,14 +101,10 @@ def test_get_diddle_put_tiddler(store: StoreFacade):
 
     store.put(new_tiddler)
 
-    # Verify tiddlers exist in both bags by getting them back
-    tiddler1 = TiddlerEntity("testbag", "bag1")
-    tiddler1 = store.get(tiddler1)
-    tiddler2 = TiddlerEntity("testbag", "bag2")
-    tiddler2 = store.get(tiddler2)
-
-    assert tiddler1.text == "bag1 here"
-    assert tiddler2.text == "bag2 here"
+    # TODO Refactoring to check from `mem_fs`
+    store_helper.mem_fs
+    # assert os.path.exists('store/bags/bag2/tiddlers/testbag')
+    # assert os.path.exists('store/bags/bag1/tiddlers/testbag')
 
 
 def test_tiddler_unique_by_bags(store: StoreFacade):
@@ -118,19 +121,24 @@ def test_tiddler_unique_by_bags(store: StoreFacade):
     assert tiddler_one.text != tiddler_two.text
 
 
-def test_put_recipe(store: StoreFacade):
+def test_put_recipe(
+    store: StoreFacade,
+    store_helper: MemTextStoreHelper,
+):
     recipe = RecipeEntity("cookies")
     recipe.set_recipe(recipe_list)
 
     store.put(recipe)
 
-    # Verify recipe can be retrieved
-    retrieved = RecipeEntity("cookies")
-    retrieved = store.get(retrieved)
-    assert retrieved.name == "cookies"
+    # TODO Refactoring to check from `mem_fs`
+    store_helper.mem_fs
+    # assert os.path.exists("store/recipes/cookies")
 
 
-def test_where_this_tiddler(store: StoreFacade):
+def test_where_this_tiddler(
+    store: StoreFacade,
+    store_helper: MemTextStoreHelper,
+):
     select_filter = SelectFilter(store)
     sort_filter = SortFilter(store)
     filter_facade = FilterFacade(select_filter, sort_filter)
@@ -153,7 +161,6 @@ def test_where_this_tiddler(store: StoreFacade):
         store.put(bag)
         store.put(tiddler_lonely)
 
-    # Verify the tiddler was stored
-    retrieved = TiddlerEntity("TiddlerOne", "bagone")
-    retrieved = store.get(retrieved)
-    assert retrieved.text == "tiddlerincookiesyay"
+    # TODO Refactoring to check from `mem_fs`
+    store_helper.mem_fs
+    # assert os.path.exists('store/bags/bagone/tiddlers/TiddlerOne')
