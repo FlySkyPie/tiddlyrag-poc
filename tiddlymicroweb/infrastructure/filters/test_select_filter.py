@@ -30,11 +30,8 @@ def select_filter():
     select_filter_instance = SelectFilter(store)
 
     # Register a custom 'year' attribute selector for tiddlers.
-    # ATTRIBUTE_SELECTOR is a @property (no setter), so we use PropertyMock.
-    selector_dict = dict(select_filter_instance.ATTRIBUTE_SELECTOR)
-    selector_dict["year"] = has_year
-    mock_property = PropertyMock(return_value=selector_dict)
-    type(select_filter_instance).ATTRIBUTE_SELECTOR = mock_property
+
+    select_filter_instance.ATTRIBUTE_SELECTOR["year"] = has_year
 
     return select_filter_instance
 
@@ -57,9 +54,7 @@ def tiddlers():
 
 
 def test_simple_select(select_filter, tiddlers):
-    selected_tiddlers = list(
-        select_filter.select_by_attribute("tag", "foo", tiddlers)
-    )
+    selected_tiddlers = list(select_filter.select_by_attribute("tag", "foo", tiddlers))
 
     assert ["1", "a"] == [t.title for t in selected_tiddlers]
 
@@ -88,7 +83,9 @@ def test_relative_missing_args(select_filter, tiddlers):
 
 def test_sorted_select(select_filter, tiddlers):
     selected_tiddlers = list(
-        select_filter.select_relative_attribute("modified", "2009", tiddlers, greater=True)
+        select_filter.select_relative_attribute(
+            "modified", "2009", tiddlers, greater=True
+        )
     )
     assert ["1", "c"] == [t.title for t in selected_tiddlers]
 

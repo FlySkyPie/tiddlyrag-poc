@@ -31,6 +31,7 @@ When doing sorting ``ATTRIBUTE_SORT_KEY`` is consulted to canonicalize the
 value. See :py:mod:`tiddlyweb.filters.sort`.
 """
 
+from typing import Any
 from operator import gt, lt
 
 from ..protocols.entity_retrievor import EntityRetrievorInterface
@@ -38,9 +39,31 @@ from .sort import SortFilter
 
 
 class SelectFilter:
+    ATTRIBUTE_SELECTOR: dict[str, Any]
+
     def __init__(self, retrievor: EntityRetrievorInterface) -> None:
         self.retrievor = retrievor
         self._sortFilter = SortFilter(retrievor)
+
+        tag_in_tags = lambda entity, attribute, value: self.tag_in_tags(
+            entity, attribute, value
+        )
+        text_in_text = lambda entity, attribute, value: self.text_in_text(
+            entity, attribute, value
+        )
+        field_in_fields = lambda entity, attribute, value: self.field_in_fields(
+            entity, attribute, value
+        )
+        bag_in_recipe = lambda entity, attribute, value: self.bag_in_recipe(
+            entity, attribute, value
+        )
+
+        self.ATTRIBUTE_SELECTOR = {
+            "tag": tag_in_tags,
+            "text": text_in_text,
+            "field": field_in_fields,
+            "rbag": bag_in_recipe,
+        }
 
     def select_parse(self, command):
         """
@@ -145,27 +168,6 @@ class SelectFilter:
         except (UnicodeDecodeError, TypeError):
             # Binary tiddler
             return False
-
-    @property
-    def ATTRIBUTE_SELECTOR(self):
-        tag_in_tags = lambda entity, attribute, value: self.tag_in_tags(
-            entity, attribute, value
-        )
-        text_in_text = lambda entity, attribute, value: self.text_in_text(
-            entity, attribute, value
-        )
-        field_in_fields = lambda entity, attribute, value: self.field_in_fields(
-            entity, attribute, value
-        )
-        bag_in_recipe = lambda entity, attribute, value: self.bag_in_recipe(
-            entity, attribute, value
-        )
-        return {
-            "tag": tag_in_tags,
-            "text": text_in_text,
-            "field": field_in_fields,
-            "rbag": bag_in_recipe,
-        }
 
     def default_func(self, entity, attribute, value):
         """
