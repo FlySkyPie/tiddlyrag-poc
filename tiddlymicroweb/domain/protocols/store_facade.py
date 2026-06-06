@@ -1,11 +1,10 @@
-from typing import Protocol, overload, Any, NewType
+from typing import Protocol, overload
 from abc import abstractmethod
 
-# Dummy for now
-Bag = NewType("Bag", object)
-Tiddler = NewType("Tiddler", object)
-Recipe = NewType("Recipe", object)
-User = NewType("User", object)
+from ..models.bag import BagModel as Bag
+from ..models.tiddler import TiddlerModel as Tiddler
+from ..models.recipe import RecipeModel as Recipe
+from ..models.user import UserModel as User
 
 
 class StoreFacadeInterface(Protocol):

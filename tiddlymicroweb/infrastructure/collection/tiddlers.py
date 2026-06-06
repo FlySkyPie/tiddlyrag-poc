@@ -10,6 +10,14 @@ generate a hash suitable for use as an ETag.
 """
 
 import logging
+from typing import Protocol
+
+from tiddlymicroweb.domain.protocols.store import StoreInterface
+from tiddlymicroweb.domain.protocols.store_facade import StoreFacadeInterface
+from tiddlymicroweb.domain.protocols.entity_retrievor import EntityRetrievorInterface
+from tiddlymicroweb.domain.models.bag import BagModel
+from tiddlymicroweb.domain.models.recipe import RecipeModel
+from tiddlymicroweb.domain.models.tiddler import TiddlerModel
 
 from ..store.errors import StoreError
 from ..tiddler.entity import TiddlerEntity
@@ -17,6 +25,10 @@ from .collection import CollectionEntity
 
 
 LOGGER = logging.getLogger(__name__)
+
+
+class IStore(StoreInterface, StoreFacadeInterface, EntityRetrievorInterface, Protocol):
+    pass
 
 
 class TiddlersEntity(CollectionEntity):
@@ -40,7 +52,13 @@ class TiddlersEntity(CollectionEntity):
     memory this can be more efficient.
     """
 
-    def __init__(self, title="", store=None, bag=None, recipe=None):
+    def __init__(
+        self,
+        title="",
+        store: IStore | None = None,
+        bag: BagModel | None = None,
+        recipe: RecipeModel | None = None,
+    ):
         super().__init__(title)
         self.is_revisions = False
         self.is_search = False
@@ -64,7 +82,7 @@ class TiddlersEntity(CollectionEntity):
                     continue
             yield tiddler
 
-    def add(self, thing):
+    def add(self, thing: TiddlerModel):
         """
         Add a reference to the :py:class:`tiddler
         <tiddlyweb.model.tiddler.Tiddler>` to the container, updating the
@@ -104,7 +122,7 @@ class TiddlersEntity(CollectionEntity):
         if modified_string > self.modified:
             self.modified = modified_string
 
-    def _update_digest(self, thing):
+    def _update_digest(self, thing: TiddlerModel):
         """
         Update the digest with information from this tiddler.
         """

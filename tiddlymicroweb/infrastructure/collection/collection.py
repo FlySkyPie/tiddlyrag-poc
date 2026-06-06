@@ -1,3 +1,4 @@
+from typing import Any
 from hashlib import sha1
 
 from tiddlymicroweb.domain.models.collection import CollectionModel
@@ -24,7 +25,7 @@ class CollectionEntity(CollectionModel, CollectionOperations):
     def __contains__(self, item):
         return item in self._container
 
-    def add(self, thing):
+    def add(self, thing: Any):
         """
         Add an item to the container, updating the digest and
         modified information.
@@ -39,7 +40,7 @@ class CollectionEntity(CollectionModel, CollectionOperations):
         except AttributeError:
             pass
 
-    def _update_digest(self, thing):
+    def _update_digest(self, thing: Any):
         """
         Update the digest with this thing.
         """
