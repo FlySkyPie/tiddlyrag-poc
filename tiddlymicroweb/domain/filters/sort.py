@@ -17,6 +17,15 @@ class SortFilter:
     def __init__(self, retrievor: EntityRetrievorInterface) -> None:
         self.retrievor = retrievor
 
+        date_to_canonical = lambda datestring: self.date_to_canonical(datestring)
+        as_int = lambda attribute: self.as_int(attribute)
+
+        self.ATTRIBUTE_SORT_KEY = {
+            "modified": date_to_canonical,
+            "created": date_to_canonical,
+            "revision": as_int,
+        }
+
     def date_to_canonical(self, datestring):
         """
         Take a (TiddlyWiki-style) string of 14 or less digits and turn it
@@ -32,17 +41,6 @@ class SortFilter:
             return int(attribute)
         except ValueError:
             return attribute
-
-    @property
-    def ATTRIBUTE_SORT_KEY(self):
-        date_to_canonical = lambda datestring: self.date_to_canonical(datestring)
-        as_int = lambda attribute: self.as_int(attribute)
-
-        return {
-            "modified": date_to_canonical,
-            "created": date_to_canonical,
-            "revision": as_int,
-        }
 
     def sort_parse(self, attribute):
         """

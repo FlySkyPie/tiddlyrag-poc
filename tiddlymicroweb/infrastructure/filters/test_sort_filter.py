@@ -1,50 +1,74 @@
-"""
-Test the abilities of the sort filter.
-This is not about query parsing, but rather
-handling once we have the filter.
-"""
+"""Tests on sort style filters."""
 
-import py.test
+from unittest.mock import MagicMock
+import pytest
 
-from tiddlyweb.model.tiddler import Tiddler
-from tiddlyweb.filters.sort import sort_by_attribute, ATTRIBUTE_SORT_KEY
+from tiddlymicroweb.domain.protocols.specialbag import SpecialBagInterface
+from tiddlymicroweb.domain.filters.sort import SortFilter
 
-
-ATTRIBUTE_SORT_KEY['count'] = int
-
-tiddlers = [Tiddler('1'), Tiddler('c'), Tiddler('a'), Tiddler('b')]
-numbs = [5, 24, 13, 8]
-dates = ['200905090011', '20090509000000', '2008', '2007']
-for i, tiddler in enumerate(tiddlers):
-    tiddler.fields['count'] = '%s' % numbs[i]
-    tiddler.modified = dates[i]
+from ..tiddler.entity import TiddlerEntity
+from ..serialization.facade import SerializationFacade
+from ..serialization.helpers.text import TextSerialization
+from ..store.facade import StoreFacade
+from ..store.helpers.mem_text import MemTextStoreHelper
 
 
-def test_simple_sort():
-    sorted_tiddlers = sort_by_attribute('title', tiddlers)
-    assert ['1', 'a', 'b', 'c'] == [
-            tiddler.title for tiddler in sorted_tiddlers]
+@pytest.fixture(scope="module")
+def sort_filter():
+    specialbag_mock = MagicMock(spec=SpecialBagInterface)
+    helper = TextSerialization(specialbag_mock)
+    serializer = SerializationFacade(helper)
+    store_helper = MemTextStoreHelper(serializer)
+    store = StoreFacade(store_helper)
+    sort_filter_instance = SortFilter(store)
+
+    # Register a custom 'count' sort key function for tiddlers.
+    sort_filter_instance.ATTRIBUTE_SORT_KEY["count"] = int
+
+    return sort_filter_instance
 
 
-def test_reverse_sort():
-    sorted_tiddlers = sort_by_attribute('title', tiddlers, reverse=True)
-    assert ['c', 'b', 'a', '1'] == [
-            tiddler.title for tiddler in sorted_tiddlers]
+@pytest.fixture
+def tiddlers():
+    """Provides a fresh list of tiddlers with varied attributes."""
+    tiddlers_list = []
+    numbs = [5, 24, 13, 8]
+    dates = ["200905090011", "20090509000000", "2008", "2007"]
+    titles = ["1", "c", "a", "b"]
+    for i, title in enumerate(titles):
+        tiddler = TiddlerEntity(title)
+        tiddler.fields["count"] = str(numbs[i])
+        tiddler.modified = dates[i]
+        tiddlers_list.append(tiddler)
+    return tiddlers_list
 
 
-def test_count_sort():
-    sorted_tiddlers = sort_by_attribute('count', tiddlers)
-    assert ['5', '8', '13', '24'] == [tiddler.fields['count']
-            for tiddler in sorted_tiddlers]
+def test_simple_sort(sort_filter, tiddlers):
+    sorted_tiddlers = list(sort_filter.sort_by_attribute("title", tiddlers))
+    assert ["1", "a", "b", "c"] == [t.title for t in sorted_tiddlers]
 
 
-def test_modified_sort():
-    sorted_tiddlers = sort_by_attribute('modified', tiddlers)
+def test_reverse_sort(sort_filter, tiddlers):
+    sorted_tiddlers = list(
+        sort_filter.sort_by_attribute("title", tiddlers, reverse=True)
+    )
+    assert ["c", "b", "a", "1"] == [t.title for t in sorted_tiddlers]
 
-    assert ['2007', '2008', '20090509000000', '200905090011'] == [
-            tiddler.modified for tiddler in sorted_tiddlers]
+
+def test_count_sort(sort_filter, tiddlers):
+    sorted_tiddlers = list(sort_filter.sort_by_attribute("count", tiddlers))
+    assert ["5", "8", "13", "24"] == [
+        t.fields["count"] for t in sorted_tiddlers
+    ]
 
 
-def test_modifier_sort():
-    with py.test.raises(AttributeError):
-        sort_by_attribute("blam", tiddlers, reverse=True)
+def test_modified_sort(sort_filter, tiddlers):
+    sorted_tiddlers = list(sort_filter.sort_by_attribute("modified", tiddlers))
+    assert ["2007", "2008", "20090509000000", "200905090011"] == [
+        t.modified for t in sorted_tiddlers
+    ]
+
+
+def test_modifier_sort(sort_filter, tiddlers):
+    with pytest.raises(AttributeError):
+        list(sort_filter.sort_by_attribute("blam", tiddlers, reverse=True))
