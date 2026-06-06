@@ -27,19 +27,43 @@ from ..overlay.resolver import OverlayResolver
 
 
 def _muchdata(store: StoreFacade) -> None:
-    """Create 30 bags each with 10 tiddlers, and a ``long`` recipe."""
-    for bag_idx in range(30):
-        bag = BagEntity(f"bag{bag_idx}")
+    def create_tiddler(store, bag, numeral):
+        tiddler = TiddlerEntity("tiddler%s" % numeral)
+        tiddler.bag = bag.name
+        tiddler.text = "i am tiddler %s" % numeral
+        tags = ["basic tag"]
+        if not numeral % 2:
+            tags.append("tagtwo")
+        if not numeral % 3:
+            tags.append("tagthree")
+        if not numeral % 4:
+            tags.append("tagfour")
+        tiddler.tags = tags
+        if tiddler.title == "tiddler8":
+            tiddler.modified = "200805230303"
+        store.put(tiddler)
+
+    def create_bag(store, numeral):
+        bag = BagEntity("bag%s" % numeral)
         store.put(bag)
-        for tid_idx in range(10):
-            tiddler = TiddlerEntity(f"tiddler{tid_idx}", f"bag{bag_idx}")
-            tiddler.text = f"i am tiddler {tid_idx}"
-            if tid_idx == 4:
-                tiddler.tags.append("tagfour")
-            store.put(tiddler)
+        return bag
+
+    for bag_numeral in range(30):
+        bag = create_bag(store, bag_numeral)
+        for tiddler_numeral in range(10):
+            create_tiddler(store, bag, tiddler_numeral)
 
     recipe = RecipeEntity("long")
-    recipe.set_recipe([("bag0", "select=title:tiddler8")])
+
+    recipe_list: list[Any] = [("bag1", "")]
+    for numeral in range(0, 30, 2):
+        bag_name = "bag%s" % numeral
+        filter_string = "select=title:tiddler%s" % (numeral % 10)
+        if not (numeral % 10) % 3:
+            filter_string = filter_string + ";select=tag:tag three"
+        recipe_list.append([bag_name, filter_string])
+    recipe.set_recipe(recipe_list)
+
     store.put(recipe)
 
 
@@ -75,7 +99,7 @@ def test_many_bags_and_tiddlers(test_env: dict[str, Any]) -> None:
     """
     Create a bunch of bags and tiddlers.
     """
-    store = test_env["store"]
+    store: StoreFacade = test_env["store"]
     bags = list(store.list_bags())
     assert len(bags) == 30
     tiddlers = list(store.list_bag_tiddlers(BagEntity("bag0")))
@@ -86,7 +110,7 @@ def test_long_recipe(test_env: dict[str, Any]) -> None:
     """
     Check _muchdata() stored a recipe.
     """
-    store = test_env["store"]
+    store: StoreFacade = test_env["store"]
     recipes = list(store.list_recipes())
     recipe_names = [r.name for r in recipes]
     assert "long" in recipe_names
@@ -97,9 +121,7 @@ def test_construct_from_recipe(test_env: dict[str, Any]) -> None:
     Make sure the tiddlywiki that results from
     a recipe has the right stuff in it.
     """
-    store = test_env["store"]
-    resolver = test_env["resolver"]
-    environ = test_env["environ"]
+    store: StoreFacade = test_env["store"]
 
     recipe = RecipeEntity("long")
     recipe.store = store
@@ -119,7 +141,7 @@ def test_get_tiddlers_from_bag(test_env: dict[str, Any]) -> None:
     """
     Make sure a bag comes to life as expected.
     """
-    store = test_env["store"]
+    store: StoreFacade = test_env["store"]
 
     bag = BagEntity("bag0")
     bag = store.get(bag)
@@ -138,16 +160,14 @@ def test_filter_tiddlers_from_bag(test_env: dict[str, Any]) -> None:
     """
     Make sure a bag comes to life and filters as expected.
     """
-    store = test_env["store"]
-    resolver = test_env["resolver"]
+    store: StoreFacade = test_env["store"]
+    resolver: OverlayResolver = test_env["resolver"]
     environ = test_env["environ"]
 
     bag = BagEntity("bag0")
     bag = store.get(bag)
 
     tiddlers = list(
-        resolver._filter_tiddlers_from_bag(
-            bag, "select=tag:tagfour", environ=environ
-        )
+        resolver._filter_tiddlers_from_bag(bag, "select=tag:tagfour", environ=environ)
     )
     assert len(tiddlers) == 3
