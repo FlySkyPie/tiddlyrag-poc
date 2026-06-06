@@ -81,9 +81,13 @@ class TiddlersEntity(CollectionEntity):
                     "tried to add missing tiddler to collection: %s, %s", tiddler, exc
                 )
                 return
-            if not self.store.environ["tiddlyweb.config"].get(
-                "collections.use_memory", False
-            ):
+
+            # Legacy config design, using hardcode for now
+            # mem_flag = self.store.environ["tiddlyweb.config"].get(
+            #     "collections.use_memory", False
+            # )
+            mem_flag = False
+            if not mem_flag:
                 reference = TiddlerEntity(tiddler.title, tiddler.bag)
                 if tiddler.revision:
                     reference.revision = tiddler.revision
