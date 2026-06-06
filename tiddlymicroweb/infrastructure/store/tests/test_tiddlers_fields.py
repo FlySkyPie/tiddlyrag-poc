@@ -118,7 +118,10 @@ def test_tiddler_fields_as_json(store: StoreFacade):
     tiddler = store.get(tiddler)
 
     wikitext = WikitextFacade(WikitextHelper())
+    
     url_helper = MagicMock(spec=UrlHelperInterface)
+    url_helper.tiddler_url.return_value = ""
+
     helper = JsonSerialization(wikitext, url_helper)
     serializer = SerializationFacade(helper)
     serializer.object = tiddler
