@@ -13,6 +13,7 @@ from tiddlymicroweb.domain.filters.facade import FilterFacade
 
 from ..bag.entity import BagEntity
 from ..tiddler.entity import TiddlerEntity
+from ..recipe.entity import RecipeEntity
 from ..serialization.facade import SerializationFacade
 from ..serialization.helpers.text import TextSerialization
 from ..store.facade import StoreFacade
@@ -32,14 +33,46 @@ def test_env():
     store_helper = MemTextStoreHelper(serializer)
     store = StoreFacade(store_helper)
 
-    # Create bag0 with 10 tiddlers named tiddler0..tiddler9
-    bag = BagEntity("bag0")
-    store.put(bag)
-    for numeral in range(10):
+    # Start muchdata ======
+    def create_bag(store, numeral):
+        bag = BagEntity("bag%s" % numeral)
+        store.put(bag)
+        return bag
+
+    def create_tiddler(store, bag, numeral):
         tiddler = TiddlerEntity("tiddler%s" % numeral)
-        tiddler.bag = "bag0"
+        tiddler.bag = bag.name
         tiddler.text = "i am tiddler %s" % numeral
+        tags = ["basic tag"]
+        if not numeral % 2:
+            tags.append("tagtwo")
+        if not numeral % 3:
+            tags.append("tagthree")
+        if not numeral % 4:
+            tags.append("tagfour")
+        tiddler.tags = tags
+        if tiddler.title == "tiddler8":
+            tiddler.modified = "200805230303"
         store.put(tiddler)
+
+    for bag_numeral in range(30):
+        bag = create_bag(store, bag_numeral)
+        for tiddler_numeral in range(10):
+            create_tiddler(store, bag, tiddler_numeral)
+
+    recipe = RecipeEntity("long")
+
+    recipe_list: list[Any] = [("bag1", "")]
+    for numeral in range(0, 30, 2):
+        bag_name = "bag%s" % numeral
+        filter_string = "select=title:tiddler%s" % (numeral % 10)
+        if not (numeral % 10) % 3:
+            filter_string = filter_string + ";select=tag:tag three"
+        recipe_list.append([bag_name, filter_string])
+    recipe.set_recipe(recipe_list)
+
+    store.put(recipe)
+    # End muchdata ======
 
     select_filter = SelectFilter(store)
     sort_filter = SortFilter(store)
