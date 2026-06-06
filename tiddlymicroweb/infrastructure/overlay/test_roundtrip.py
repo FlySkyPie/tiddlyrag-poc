@@ -17,118 +17,134 @@ Flow through the entire process we might have.
 * retrieve it again
 """
 
-import os
+from unittest.mock import MagicMock
+import pytest
 
-import tiddlyweb.stores.text
-from tiddlyweb.store import NoBagError
-from tiddlyweb.model.bag import Bag
-from tiddlyweb.model.tiddler import Tiddler
-from tiddlyweb.model.recipe import Recipe
-from tiddlyweb import control
+from tiddlymicroweb.domain.protocols.specialbag import SpecialBagInterface
+from tiddlymicroweb.domain.filters.select import SelectFilter
+from tiddlymicroweb.domain.filters.sort import SortFilter
+from tiddlymicroweb.domain.filters.facade import FilterFacade
 
-from .fixtures import reset_textstore, _teststore
+from ..bag.entity import BagEntity
+from ..tiddler.entity import TiddlerEntity
+from ..recipe.entity import RecipeEntity
+from ..serialization.facade import SerializationFacade
+from ..serialization.helpers.text import TextSerialization
+from ..store.facade import StoreFacade
+from ..store.helpers.mem_text import MemTextStoreHelper
+from ..store.errors import NoBagError
 
-import py.test
+from .resolver import OverlayResolver
+
 
 recipe_list = [
-        ('bagone', u'select=title:TiddlerOne'),
-        ('bagtwo', u'select=title:TiddlerTwo'),
-        ('bagthree', u'select=tag:tagone;select=tag:tagthree')
+    ("bagone", "select=title:TiddlerOne"),
+    ("bagtwo", "select=title:TiddlerTwo"),
+    ("bagthree", "select=tag:tagone;select=tag:tagthree"),
 ]
 
 
-def setup_module(module):
-    reset_textstore()
-    module.store = _teststore()
-    if type(module.store.storage) != tiddlyweb.stores.text.Store:
-        py.test.skip('skipping this test for non-text store')
+@pytest.fixture(scope="module")
+def store():
+    specialbag_mock = MagicMock(spec=SpecialBagInterface)
+    helper = TextSerialization(specialbag_mock)
+    serializer = SerializationFacade(helper)
+    store_helper = MemTextStoreHelper(serializer)
+    return StoreFacade(store_helper)
 
 
-def test_no_bag_for_tiddler():
-    tiddler = Tiddler('testnobag')
-    tiddler.text = 'no bag here'
-    tiddler.bag = u'no bag of this name'
+def test_no_bag_for_tiddler(store: StoreFacade):
+    tiddler = TiddlerEntity("testnobag")
+    tiddler.text = "no bag here"
+    tiddler.bag = "no bag of this name"
 
-    with py.test.raises(NoBagError):
+    with pytest.raises(NoBagError):
         store.put(tiddler)
 
 
-def test_put_and_get_tiddler():
-    tiddler = Tiddler('testbag')
-    tiddler.text = 'bag1 here'
-    bag = Bag('bag1')
-    tiddler.bag = u'bag1'
+def test_put_and_get_tiddler(store: StoreFacade):
+    tiddler = TiddlerEntity("testbag")
+    tiddler.text = "bag1 here"
+    bag = BagEntity("bag1")
+    tiddler.bag = "bag1"
 
     store.put(bag)
     store.put(tiddler)
 
-    new_tiddler = Tiddler('testbag')
-    new_tiddler.bag = u'bag1'
+    new_tiddler = TiddlerEntity("testbag")
+    new_tiddler.bag = "bag1"
     new_tiddler = store.get(new_tiddler)
 
-    assert new_tiddler.text == 'bag1 here'
+    assert new_tiddler.text == "bag1 here"
 
 
-def test_get_diddle_put_tiddler():
-    new_tiddler = Tiddler('testbag')
-    new_tiddler.bag = u'bag1'
+def test_get_diddle_put_tiddler(store: StoreFacade):
+    new_tiddler = TiddlerEntity("testbag")
+    new_tiddler.bag = "bag1"
     new_tiddler = store.get(new_tiddler)
 
-    new_tiddler.bag = u'bag2'
-    new_tiddler.text = 'bag2 here'
+    new_tiddler.bag = "bag2"
+    new_tiddler.text = "bag2 here"
 
-    with py.test.raises(NoBagError):
+    with pytest.raises(NoBagError):
         store.put(new_tiddler)
 
-    bag = Bag('bag2')
+    bag = BagEntity("bag2")
     store.put(bag)
 
     store.put(new_tiddler)
 
-    assert os.path.exists('store/bags/bag2/tiddlers/testbag')
-    assert os.path.exists('store/bags/bag1/tiddlers/testbag')
+    # Verify tiddlers exist in both bags by getting them back
+    tiddler1 = TiddlerEntity("testbag", "bag1")
+    tiddler1 = store.get(tiddler1)
+    tiddler2 = TiddlerEntity("testbag", "bag2")
+    tiddler2 = store.get(tiddler2)
+
+    assert tiddler1.text == "bag1 here"
+    assert tiddler2.text == "bag2 here"
 
 
-def test_tiddler_unique_by_bags():
-    tiddler_one = Tiddler('testbag')
-    tiddler_one.bag = 'bag1'
-    tiddler_two = Tiddler('testbag')
-    tiddler_two.bag = 'bag2'
+def test_tiddler_unique_by_bags(store: StoreFacade):
+    tiddler_one = TiddlerEntity("testbag")
+    tiddler_one.bag = "bag1"
+    tiddler_two = TiddlerEntity("testbag")
+    tiddler_two.bag = "bag2"
 
-    assert tiddler_one.text == tiddler_two.text == '', \
-            'empty tiddlers have equally empty content'
+    assert tiddler_one.text == tiddler_two.text == ""
 
     tiddler_one = store.get(tiddler_one)
     tiddler_two = store.get(tiddler_two)
 
-    assert tiddler_one.text != tiddler_two.text, \
-            'empty tiddlers have different content'
+    assert tiddler_one.text != tiddler_two.text
 
 
-def test_put_recipe():
-    recipe = Recipe('cookies')
+def test_put_recipe(store: StoreFacade):
+    recipe = RecipeEntity("cookies")
     recipe.set_recipe(recipe_list)
 
     store.put(recipe)
 
-    assert os.path.exists('store/recipes/cookies')
+    # Verify recipe can be retrieved
+    retrieved = RecipeEntity("cookies")
+    retrieved = store.get(retrieved)
+    assert retrieved.name == "cookies"
 
 
-def test_where_this_tiddler():
-    """
-    recipe bag determination presumes there is a tiddler of the same name
-    already in the bag. Is this right or not? Seems like maybe we want to
-    put the bag in the collection if it matches the filter stream.
-    """
-    tiddler_lonely = Tiddler('TiddlerOne')
-    tiddler_lonely.text = 'tiddlerincookiesyay'
+def test_where_this_tiddler(store: StoreFacade):
+    select_filter = SelectFilter(store)
+    sort_filter = SortFilter(store)
+    filter_facade = FilterFacade(select_filter, sort_filter)
+    resolver = OverlayResolver(filter_facade)
 
-    recipe = Recipe('cookies')
+    tiddler_lonely = TiddlerEntity("TiddlerOne")
+    tiddler_lonely.text = "tiddlerincookiesyay"
+
+    recipe = RecipeEntity("cookies")
     recipe = store.get(recipe)
 
-    bag = control.determine_bag_for_tiddler(recipe, tiddler_lonely)
+    bag = resolver.determine_bag_for_tiddler(recipe, tiddler_lonely)
 
-    assert bag.name == 'bagone'
+    assert bag.name == "bagone"
 
     tiddler_lonely.bag = bag.name
     try:
@@ -137,4 +153,7 @@ def test_where_this_tiddler():
         store.put(bag)
         store.put(tiddler_lonely)
 
-    assert os.path.exists('store/bags/bagone/tiddlers/TiddlerOne')
+    # Verify the tiddler was stored
+    retrieved = TiddlerEntity("TiddlerOne", "bagone")
+    retrieved = store.get(retrieved)
+    assert retrieved.text == "tiddlerincookiesyay"
