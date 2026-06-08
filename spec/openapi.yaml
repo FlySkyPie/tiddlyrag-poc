@@ -1,0 +1,948 @@
+openapi: 3.0.3
+info:
+  title: TiddlyWeb API
+  description: |
+    TiddlyWeb is a RESTful web API for managing tiddlers (small pieces of content), 
+    bags (containers for tiddlers), and recipes (dynamic queries of tiddlers).
+    
+    ## Content Negotiation & URL Extensions
+    TiddlyWeb supports content negotiation via standard `Accept` headers or by appending an extension directly to the URL (e.g., `/bags/{name}.json` or `/recipes/{name}.txt`). The URL extension takes precedence over the `Accept` header.
+    
+    Supported formats:
+    - `text/html` (.html) - HTML representation
+    - `text/plain` (.txt) - Plain text representation
+    - `application/json` (.json) - JSON representation
+    - `application/vnd.tiddlyweb+json` - Strict TiddlyWeb JSON representation
+  version: 2.4.3
+servers:
+  - url: http://localhost:8080
+    description: Default TiddlyWeb server
+
+paths:
+  /:
+    get:
+      summary: Root page
+      operationId: getRoot
+      responses:
+        '200':
+          description: Root page HTML
+          content:
+            text/html:
+              schema:
+                type: string
+
+  /recipes:
+    get:
+      summary: List all recipes
+      operationId: listRecipes
+      parameters:
+        - $ref: '#/components/parameters/SelectParam'
+        - $ref: '#/components/parameters/SortParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - $ref: '#/components/parameters/IfNoneMatch'
+        - $ref: '#/components/parameters/IfModifiedSince'
+      responses:
+        '200':
+          description: List of recipes
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+            Last-Modified:
+              $ref: '#/components/headers/LastModified'
+          content:
+            text/plain:
+              schema:
+                type: array
+                items:
+                  type: string
+            text/html:
+              schema:
+                type: string
+            application/vnd.tiddlyweb+json:
+              schema:
+                type: array
+                items:
+                  type: string
+        '304':
+          $ref: '#/components/responses/304NotModified'
+        '400':
+          $ref: '#/components/responses/400BadRequest'
+        '403':
+          $ref: '#/components/responses/403Forbidden'
+
+  /recipes/{recipe_name}:
+    get:
+      summary: Get a recipe
+      operationId: getRecipe
+      parameters:
+        - name: recipe_name
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: Recipe details
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            text/plain:
+              schema:
+                type: string
+            text/html:
+              schema:
+                type: string
+            application/vnd.tiddlyweb+json:
+              schema:
+                $ref: '#/components/schemas/Recipe'
+        '304':
+          $ref: '#/components/responses/304NotModified'
+        '403':
+          $ref: '#/components/responses/403Forbidden'
+        '404':
+          $ref: '#/components/responses/404NotFound'
+    put:
+      summary: Create or update a recipe
+      operationId: putRecipe
+      parameters:
+        - name: recipe_name
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          text/plain:
+            schema:
+              type: string
+          application/vnd.tiddlyweb+json:
+            schema:
+              $ref: '#/components/schemas/Recipe'
+      responses:
+        '204':
+          description: Recipe updated successfully
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+        '400':
+          $ref: '#/components/responses/400BadRequest'
+        '403':
+          $ref: '#/components/responses/403Forbidden'
+        '409':
+          $ref: '#/components/responses/409Conflict'
+        '415':
+          $ref: '#/components/responses/415UnsupportedMediaType'
+    delete:
+      summary: Delete a recipe
+      operationId: deleteRecipe
+      parameters:
+        - name: recipe_name
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Recipe deleted successfully
+        '403':
+          $ref: '#/components/responses/403Forbidden'
+        '404':
+          $ref: '#/components/responses/404NotFound'
+
+  /recipes/{recipe_name}/tiddlers:
+    get:
+      summary: Get tiddlers from a recipe
+      operationId: getRecipeTiddlers
+      parameters:
+        - name: recipe_name
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/SelectParam'
+        - $ref: '#/components/parameters/SortParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - $ref: '#/components/parameters/DownloadParam'
+        - $ref: '#/components/parameters/IfNoneMatch'
+        - $ref: '#/components/parameters/IfModifiedSince'
+      responses:
+        '200':
+          description: List of tiddlers
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+            Last-Modified:
+              $ref: '#/components/headers/LastModified'
+          content:
+            text/plain:
+              schema:
+                type: array
+                items:
+                  type: string
+            text/html:
+              schema:
+                type: string
+            application/vnd.tiddlyweb+json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    title:
+                      type: string
+                    revision:
+                      type: string
+                    bag:
+                      type: string
+        '304':
+          $ref: '#/components/responses/304NotModified'
+        '400':
+          $ref: '#/components/responses/400BadRequest'
+        '403':
+          $ref: '#/components/responses/403Forbidden'
+        '404':
+          $ref: '#/components/responses/404NotFound'
+
+  /recipes/{recipe_name}/tiddlers/{tiddler_name}:
+    get:
+      summary: Get a tiddler from a recipe
+      operationId: getRecipeTiddler
+      parameters:
+        - name: recipe_name
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: tiddler_name
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/FatParam'
+        - $ref: '#/components/parameters/RenderParam'
+        - $ref: '#/components/parameters/IfNoneMatch'
+        - $ref: '#/components/parameters/IfModifiedSince'
+      responses:
+        '200':
+          description: Tiddler content
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+            Last-Modified:
+              $ref: '#/components/headers/LastModified'
+          content:
+            text/plain:
+              schema:
+                type: string
+            text/html:
+              schema:
+                type: string
+            application/vnd.tiddlyweb+json:
+              schema:
+                $ref: '#/components/schemas/Tiddler'
+        '302':
+          description: Found (used for _canonical_uri redirects)
+        '304':
+          $ref: '#/components/responses/304NotModified'
+        '403':
+          $ref: '#/components/responses/403Forbidden'
+        '404':
+          $ref: '#/components/responses/404NotFound'
+    put:
+      summary: Create or update a tiddler via a recipe
+      description: The API uses the recipe to determine which bag the tiddler actually belongs in, based on policy and filters.
+      operationId: putRecipeTiddler
+      parameters:
+        - name: recipe_name
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: tiddler_name
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          text/plain:
+            schema:
+              type: string
+          application/vnd.tiddlyweb+json:
+            schema:
+              $ref: '#/components/schemas/Tiddler'
+      responses:
+        '204':
+          description: Tiddler updated successfully
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/400BadRequest'
+        '403':
+          $ref: '#/components/responses/403Forbidden'
+        '409':
+          $ref: '#/components/responses/409Conflict'
+        '412':
+          $ref: '#/components/responses/412PreconditionFailed'
+        '415':
+          $ref: '#/components/responses/415UnsupportedMediaType'
+
+  /bags:
+    get:
+      summary: List all bags
+      operationId: listBags
+      parameters:
+        - $ref: '#/components/parameters/SelectParam'
+        - $ref: '#/components/parameters/SortParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - $ref: '#/components/parameters/IfNoneMatch'
+        - $ref: '#/components/parameters/IfModifiedSince'
+      responses:
+        '200':
+          description: List of bags
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+            Last-Modified:
+              $ref: '#/components/headers/LastModified'
+          content:
+            text/plain:
+              schema:
+                type: array
+                items:
+                  type: string
+            text/html:
+              schema:
+                type: string
+            application/vnd.tiddlyweb+json:
+              schema:
+                type: array
+                items:
+                  type: string
+        '304':
+          $ref: '#/components/responses/304NotModified'
+
+  /bags/{bag_name}:
+    get:
+      summary: Get a bag
+      operationId: getBag
+      parameters:
+        - name: bag_name
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: Bag details
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            text/html:
+              schema:
+                type: string
+            application/vnd.tiddlyweb+json:
+              schema:
+                $ref: '#/components/schemas/Bag'
+        '304':
+          $ref: '#/components/responses/304NotModified'
+        '403':
+          $ref: '#/components/responses/403Forbidden'
+        '404':
+          $ref: '#/components/responses/404NotFound'
+    put:
+      summary: Create or update a bag
+      operationId: putBag
+      parameters:
+        - name: bag_name
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/vnd.tiddlyweb+json:
+            schema:
+              $ref: '#/components/schemas/Bag'
+      responses:
+        '204':
+          description: Bag updated successfully
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+        '400':
+          $ref: '#/components/responses/400BadRequest'
+        '403':
+          $ref: '#/components/responses/403Forbidden'
+        '409':
+          $ref: '#/components/responses/409Conflict'
+        '415':
+          $ref: '#/components/responses/415UnsupportedMediaType'
+    delete:
+      summary: Delete a bag
+      operationId: deleteBag
+      parameters:
+        - name: bag_name
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Bag deleted successfully
+        '403':
+          $ref: '#/components/responses/403Forbidden'
+        '404':
+          $ref: '#/components/responses/404NotFound'
+
+  /bags/{bag_name}/tiddlers:
+    get:
+      summary: Get tiddlers from a bag
+      operationId: getBagTiddlers
+      parameters:
+        - name: bag_name
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/SelectParam'
+        - $ref: '#/components/parameters/SortParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - $ref: '#/components/parameters/DownloadParam'
+        - $ref: '#/components/parameters/IfNoneMatch'
+        - $ref: '#/components/parameters/IfModifiedSince'
+      responses:
+        '200':
+          description: List of tiddlers
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+            Last-Modified:
+              $ref: '#/components/headers/LastModified'
+          content:
+            text/plain:
+              schema:
+                type: array
+                items:
+                  type: string
+            text/html:
+              schema:
+                type: string
+            application/vnd.tiddlyweb+json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    title:
+                      type: string
+                    revision:
+                      type: string
+                    bag:
+                      type: string
+        '304':
+          $ref: '#/components/responses/304NotModified'
+        '400':
+          $ref: '#/components/responses/400BadRequest'
+        '403':
+          $ref: '#/components/responses/403Forbidden'
+        '404':
+          $ref: '#/components/responses/404NotFound'
+
+  /bags/{bag_name}/tiddlers/{tiddler_name}:
+    get:
+      summary: Get a tiddler from a bag
+      operationId: getBagTiddler
+      parameters:
+        - name: bag_name
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: tiddler_name
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/FatParam'
+        - $ref: '#/components/parameters/RenderParam'
+        - $ref: '#/components/parameters/IfNoneMatch'
+        - $ref: '#/components/parameters/IfModifiedSince'
+      responses:
+        '200':
+          description: Tiddler content
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+            Last-Modified:
+              $ref: '#/components/headers/LastModified'
+          content:
+            text/plain:
+              schema:
+                type: string
+            text/html:
+              schema:
+                type: string
+            application/vnd.tiddlyweb+json:
+              schema:
+                $ref: '#/components/schemas/Tiddler'
+        '302':
+          description: Found (used for _canonical_uri redirects)
+        '304':
+          $ref: '#/components/responses/304NotModified'
+        '403':
+          $ref: '#/components/responses/403Forbidden'
+        '404':
+          $ref: '#/components/responses/404NotFound'
+    put:
+      summary: Create or update a tiddler in a bag
+      operationId: putBagTiddler
+      parameters:
+        - name: bag_name
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: tiddler_name
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          text/plain:
+            schema:
+              type: string
+          application/vnd.tiddlyweb+json:
+            schema:
+              $ref: '#/components/schemas/Tiddler'
+      responses:
+        '204':
+          description: Tiddler updated successfully
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/400BadRequest'
+        '403':
+          $ref: '#/components/responses/403Forbidden'
+        '409':
+          $ref: '#/components/responses/409Conflict'
+        '412':
+          $ref: '#/components/responses/412PreconditionFailed'
+        '415':
+          $ref: '#/components/responses/415UnsupportedMediaType'
+    delete:
+      summary: Delete a tiddler from a bag
+      operationId: deleteBagTiddler
+      parameters:
+        - name: bag_name
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: tiddler_name
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '204':
+          description: Tiddler deleted successfully
+        '403':
+          $ref: '#/components/responses/403Forbidden'
+        '404':
+          $ref: '#/components/responses/404NotFound'
+        '412':
+          $ref: '#/components/responses/412PreconditionFailed'
+
+  /bags/{bag_name}/tiddlers/{tiddler_name}/revisions:
+    get:
+      summary: Get revisions list for a tiddler from a bag
+      operationId: getBagTiddlerRevisions
+      parameters:
+        - name: bag_name
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: tiddler_name
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of tiddler revisions
+          content:
+            text/plain:
+              schema:
+                type: array
+                items:
+                  type: string
+            text/html:
+              schema:
+                type: string
+            application/vnd.tiddlyweb+json:
+              schema:
+                type: array
+                items:
+                  type: object
+        '404':
+          $ref: '#/components/responses/404NotFound'
+    post:
+      summary: Post revisions to a tiddler
+      description: Create new revisions for a tiddler (chronicle)
+      operationId: postBagTiddlerRevisions
+      parameters:
+        - name: bag_name
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: tiddler_name
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/vnd.tiddlyweb+json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  text:
+                    type: string
+      responses:
+        '204':
+          description: Revisions created successfully
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+        '400':
+          $ref: '#/components/responses/400BadRequest'
+        '403':
+          $ref: '#/components/responses/403Forbidden'
+        '409':
+          $ref: '#/components/responses/409Conflict'
+        '412':
+          $ref: '#/components/responses/412PreconditionFailed'
+        '415':
+          $ref: '#/components/responses/415UnsupportedMediaType'
+
+  /search:
+    get:
+      summary: Search for tiddlers
+      operationId: searchTiddlers
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: Search query
+          schema:
+            type: string
+        - $ref: '#/components/parameters/SelectParam'
+        - $ref: '#/components/parameters/SortParam'
+        - $ref: '#/components/parameters/LimitParam'
+      responses:
+        '200':
+          description: Search results
+          content:
+            text/plain:
+              schema:
+                type: array
+                items:
+                  type: string
+            text/html:
+              schema:
+                type: string
+            application/vnd.tiddlyweb+json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    title:
+                      type: string
+                    revision:
+                      type: string
+                    bag:
+                      type: string
+        '400':
+          $ref: '#/components/responses/400BadRequest'
+
+  /challenge:
+    get:
+      summary: List available challengers
+      operationId: listChallengers
+      responses:
+        '200':
+          description: List of challengers
+          content:
+            text/html:
+              schema:
+                type: string
+        '302':
+          description: Redirects automatically if only one challenger is configured
+
+  /challenge/{challenger}:
+    get:
+      summary: Get challenger interface
+      operationId: getChallenger
+      parameters:
+        - name: challenger
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: tiddlyweb_redirect
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Challenger interface
+        '302':
+          description: Redirect to challenger
+        '401':
+          description: Unauthorized (Prompts challenge)
+        '404':
+          $ref: '#/components/responses/404NotFound'
+    post:
+      summary: Submit challenger credentials
+      operationId: postChallenger
+      parameters:
+        - name: challenger
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                user:
+                  type: string
+                password:
+                  type: string
+                tiddlyweb_redirect:
+                  type: string
+      responses:
+        '200':
+          description: Authentication successful
+        '303':
+          description: Redirect after authentication
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+            Location:
+              $ref: '#/components/headers/Location'
+        '401':
+          description: Invalid credentials
+        '404':
+          $ref: '#/components/responses/404NotFound'
+
+components:
+  parameters:
+    SelectParam:
+      name: select
+      in: query
+      description: Filter by matching an attribute (e.g., `select=tag:systemConfig` or `select=title:!Welcome`)
+      schema:
+        type: string
+    SortParam:
+      name: sort
+      in: query
+      description: Sort the collection by an attribute (e.g., `sort=-modified`)
+      schema:
+        type: string
+    LimitParam:
+      name: limit
+      in: query
+      description: Limit the number of items returned (e.g., `limit=10` or `limit=0,10`)
+      schema:
+        type: string
+    FatParam:
+      name: fat
+      in: query
+      description: If set to 1, includes the full `text` of the tiddler(s) in JSON responses
+      schema:
+        type: integer
+        enum: [0, 1]
+    RenderParam:
+      name: render
+      in: query
+      description: If set to 1, includes the rendered HTML output of the tiddler(s) in JSON responses
+      schema:
+        type: integer
+        enum: [0, 1]
+    DownloadParam:
+      name: download
+      in: query
+      description: Triggers a Content-Disposition header with the specified filename
+      schema:
+        type: string
+    IfMatch:
+      name: If-Match
+      in: header
+      description: Client ETag for optimistic concurrency control during PUT/DELETE
+      schema:
+        type: string
+    IfNoneMatch:
+      name: If-None-Match
+      in: header
+      description: ETag used to check if the resource has been modified
+      schema:
+        type: string
+    IfModifiedSince:
+      name: If-Modified-Since
+      in: header
+      description: HTTP Date used to check if the resource has been modified
+      schema:
+        type: string
+
+  headers:
+    Location:
+      description: URI of the newly created or updated resource
+      schema:
+        type: string
+    ETag:
+      description: Entity tag for concurrency control and caching
+      schema:
+        type: string
+    LastModified:
+      description: Last modified HTTP date of the resource
+      schema:
+        type: string
+
+  responses:
+    304NotModified:
+      description: Resource has not been modified since the provided ETag/Date
+    400BadRequest:
+      description: Malformed input, filters, or missing headers
+    403Forbidden:
+      description: User lacks required permissions defined by the Policy
+    404NotFound:
+      description: Resource does not exist
+    409Conflict:
+      description: Content invalid or failed server-side validation checks
+    412PreconditionFailed:
+      description: ETag provided in If-Match header does not match the server state
+    415UnsupportedMediaType:
+      description: The provided Content-Type or requested Accept/extension is not supported
+
+  schemas:
+    Bag:
+      type: object
+      properties:
+        name:
+          type: string
+        desc:
+          type: string
+        policy:
+          $ref: '#/components/schemas/Policy'
+    Recipe:
+      type: object
+      properties:
+        name:
+          type: string
+        desc:
+          type: string
+        policy:
+          $ref: '#/components/schemas/Policy'
+        recipe:
+          type: array
+          items:
+            type: array
+            items:
+              type: string
+    Tiddler:
+      type: object
+      properties:
+        title:
+          type: string
+        text:
+          type: string
+        modifier:
+          type: string
+        modified:
+          type: string
+        created:
+          type: string
+        creator:
+          type: string
+        bag:
+          type: string
+        recipe:
+          type: string
+        revision:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        fields:
+          type: object
+          additionalProperties:
+            type: string
+        type:
+          type: string
+        permissions:
+          type: array
+          items:
+            type: string
+        uri:
+          type: string
+    Policy:
+      type: object
+      properties:
+        read:
+          type: array
+          items:
+            type: string
+        write:
+          type: array
+          items:
+            type: string
+        create:
+          type: array
+          items:
+            type: string
+        delete:
+          type: array
+          items:
+            type: string
+        manage:
+          type: array
+          items:
+            type: string
+        accept:
+          type: array
+          items:
+            type: string
+        owner:
+          type: string
